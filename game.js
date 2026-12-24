@@ -102,6 +102,7 @@ const actions = {
   },
   'act:teller:swap'(room, m) {
     const used = room.toys.some((o) => o.t === m.toy)
+    if (m.cancel) room.swapping = false
     const toy = toyAt(room, m.i)
     if (!room.swapping || !isToy(m.toy) || used || !toy) return
     toy.t = m.toy
@@ -131,7 +132,7 @@ const actions = {
 export function act(room, player, m, now) {
   if (room.phase === 'lobby') {
     if (m.type === 'role' && ['teller', 'listener'].includes(m.role) && !room.players.some((p) => p !== player && p.role === m.role)) {
-      player.role = m.role
+      player.role = player.role === m.role ? null : m.role // 再點一次就放掉，兩人才能互換
       player.ready = false
     }
     if (m.type === 'ready' && player.role) player.ready = !player.ready

@@ -84,32 +84,36 @@ wss.on('connection', (ws) => {
   ws.on('pong', () => (ws.alive = true))
   ws.on('error', () => {})
   ws.on('message', (raw) => {
-    let m
+    // 一則壞訊息不能拖垮所有房間
     try {
-      m = JSON.parse(raw)
-    } catch {
-      return
+      handle(ws, JSON.parse(raw))
+    } catch (e) {
+      console.error('忽略壞訊息：', e.message)
     }
-    if (!m || typeof m !== 'object') return
-    if (!ws.seat) return ['create', 'join', 'rejoin'].includes(m.type) ? enter(ws, m) : undefined
-    const { room, player } = ws.seat
-    if (m.type === 'leave') return leave(ws)
-    if (m.type === 'move') {
-      const moved = moveToy(room, player, m)
-      if (moved) room.players.forEach((p) => p !== player && send(p.ws, moved))
-      return
-    }
-    act(room, player, m, Date.now())
-    broadcast(room)
   })
   ws.on('close', () => {
     if (!ws.seat) return
     const { room, player } = ws.seat
     player.ws = null
     if (room.phase === 'lobby') player.ready = false
+    if (player.role === 'teller') room.toys?.forEach((o) => (o.held = false))
     broadcast(room)
   })
 })
+
+function handle(ws, m) {
+  if (!m || typeof m !== 'object') return
+  if (!ws.seat) return ['create', 'join', 'rejoin'].includes(m.type) ? enter(ws, m) : undefined
+  const { room, player } = ws.seat
+  if (m.type === 'leave') return leave(ws)
+  if (m.type === 'move') {
+    const moved = moveToy(room, player, m)
+    if (moved) room.players.forEach((p) => p !== player && send(p.ws, moved))
+    return
+  }
+  act(room, player, m, Date.now())
+  broadcast(room)
+}
 
 setInterval(() => {
   const now = Date.now()

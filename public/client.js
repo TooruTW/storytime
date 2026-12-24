@@ -13,6 +13,8 @@ let swapOut = null
 let mode = 'move'
 let active = 0 // 最後碰過的玩具
 let drag = null
+let resync = false
+let cardsKey, boxKey
 
 // ---- 連線 ----
 // 用 sessionStorage：每個分頁各自一個身分，重新整理會回到原本的位子
@@ -28,7 +30,11 @@ function connect() {
   }
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data)
-    if (m.type === 'joined') sessionStorage.setItem('seat', JSON.stringify({ code: m.code, token: m.token }))
+    if (m.type === 'joined') {
+      sessionStorage.setItem('seat', JSON.stringify({ code: m.code, token: m.token }))
+      resync = true
+      toast('')
+    }
     if (m.type === 'error') toast(m.msg, 3000)
     if (m.type === 'gone') {
       sessionStorage.removeItem('seat')
@@ -68,11 +74,16 @@ function update(next) {
       mode = 'move'
     }
   }
-  // 自己正在拖的玩具以手上的位置為準，不被稍早的狀態拉回去
-  if (drag?.toy && next.toys) next.toys[drag.i] = { ...S.toys[drag.i], t: next.toys[drag.i].t }
+  // 桌面以說書人自己的畫面為準，不被路上較舊的狀態拉回去；重連後補送斷線期間的變動
+  if (!newQuestion && next.phase === 'act' && next.role === 'teller') {
+    next.toys = next.toys.map((o, i) => ({ ...S.toys[i], t: o.t }))
+    if (resync) next.toys.forEach((o, i) => send({ type: 'move', i, x: o.x, y: o.y, r: o.r, f: o.f, held: o.held }))
+  }
+  resync = false
   if (S?.other?.online && next.other && !next.other.online) toast('對方斷線了，等他回來', 4000)
   S = next
   endsAt = performance.now() + (S.left || 0)
+  clock()
   if (S.phase === 'lobby') lobby()
   else if (S.phase === 'result') result()
   else game()
@@ -90,7 +101,7 @@ function lobby() {
     const theirs = S.other?.role === b.dataset.role
     b.disabled = theirs
     b.setAttribute('aria-pressed', mine)
-    b.querySelector('em').textContent = mine ? '你' : theirs ? '對方選了' : ''
+    b.querySelector('em').textContent = mine ? '你（再按一次取消）' : theirs ? '對方選了' : ''
   }
   $('#ready').disabled = !S.role
   $('#ready').textContent = !S.role ? '先選一個角色' : S.ready ? '已準備，按一下取消' : '準備好了'
@@ -113,7 +124,11 @@ function game() {
 
   const remain = S.cards.filter((c) => c.state === 'in').length
   $('#cardsTitle').textContent = `剩 ${remain} 張卡`
-  $('#cards').replaceChildren(...S.cards.map((c) => {
+  if (S.cards[selected]?.state !== 'in' || S.hidden.includes(selected)) selected = null
+  // 內容沒變就不重建，否則按到一半的卡片會被換掉，點擊和焦點都會不見
+  const key = JSON.stringify([S.cards, S.hidden, S.answer, selected, teller, acting])
+  $('#cards').classList.toggle('teller', teller)
+  if (key !== cardsKey) $('#cards').replaceChildren(...S.cards.map((c) => {
     const b = document.createElement('button')
     const covered = S.hidden.includes(c.id)
     b.textContent = covered && !teller ? '遮住了' : c.text
@@ -127,7 +142,7 @@ function game() {
     }
     return b
   }))
-  if (S.cards[selected]?.state !== 'in' || S.hidden.includes(selected)) selected = null
+  cardsKey = key
   $('#guess').hidden = teller
   $('#guess').disabled = !acting || selected === null
 
@@ -163,7 +178,9 @@ function drawBox(teller) {
   const swapping = teller && S.phase === 'act' && S.swapping
   const box = $('#box')
   box.hidden = !picking && !swapping
-  if (box.hidden) return
+  const key = JSON.stringify([picking, swapping, draft, swapOut, S.toys.map((o) => o.t)])
+  if (box.hidden || key === boxKey) return
+  boxKey = key
   const button = (t, pressed, disabled, onclick) => {
     const b = document.createElement('button')
     b.className = 'toybtn'
@@ -199,7 +216,9 @@ function drawBox(teller) {
   } else {
     const hand = document.createElement('div')
     hand.append(...S.toys.map((o, i) => button(o.t, swapOut === i, false, () => (swapOut = i))))
-    box.replaceChildren(title('先選要拿走的玩具'), hand, title('再選要換上的玩具'), kinds)
+    const keep = Object.assign(document.createElement('button'), { id: 'keep', textContent: '不換了，繼續演' })
+    keep.onclick = () => send({ type: 'swap', cancel: true })
+    box.replaceChildren(keep, title('先選要拿走的玩具'), hand, title('再選要換上的玩具'), kinds)
   }
 }
 
@@ -316,11 +335,12 @@ $('#clear').onclick = () => send({ type: 'erase', id: 'all' })
 $('#again').onclick = () => send({ type: 'again', swap: false })
 $('#againSwap').onclick = () => send({ type: 'again', swap: true })
 
-setInterval(() => {
+function clock() {
   if (!S?.left) return
   const s = Math.max(0, Math.ceil((endsAt - performance.now()) / 1000))
   $('#clock').textContent = `${s} 秒`
   $('#clock').classList.toggle('low', s <= 10)
-}, 200)
+}
+setInterval(clock, 200)
 
 connect()
