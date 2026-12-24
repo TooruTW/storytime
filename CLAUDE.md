@@ -15,9 +15,10 @@
 
 ## 資料夾
 
-- `constants/`：固定資料，用大寫常數（題目 `topics.ts`、玩具 `toys.ts`）
+- `constants/`：固定資料，用大寫常數（題目 `topics.ts`、玩具 `toys.ts`、玩具的 3D 模型 `models.ts`、顏色 `theme.ts`）
 - `server/`：連線、遊戲規則、抽題
-- `src/pages/`：一個畫面一個檔案；`src/components/`：畫面裡的元件；`src/hooks/`：custom hook
+- `src/pages/`：一個畫面一個檔案；`src/components/`：畫面裡的元件；`src/hooks/`：custom hook；`src/utils/`：座標換算、音效
+- 畫面全部在 React Three Fiber 裡，位置用 `src/utils/view.ts` 的 16 × 9 畫面座標。能按的東西都要用 `useProxyButton`，鍵盤和報讀軟體才用得到
 - `types.ts`：server 和 React 共用的型別
 - `doc/`：文件。`CLAUDE.md` 例外，要留在根目錄才會自動載入
 

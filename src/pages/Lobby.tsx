@@ -1,46 +1,74 @@
 import type { LobbyState, Role } from '../../types.ts'
+import { COLORS } from '../../constants/theme.ts'
+import Button from '../components/Button.tsx'
+import Corner from '../components/Corner.tsx'
+import Label from '../components/Label.tsx'
+import { DropIn, LetterBlock } from '../components/Sign.tsx'
+import ToyModel from '../components/ToyModel.tsx'
 import type { Send } from '../hooks/useGame.ts'
+import { place } from '../utils/view.ts'
 
-const ROLES: { role: Role; name: string; desc: string }[] = [
-  { role: 'teller', name: '🎭 說書人', desc: '用玩具和圖形演出答案' },
-  { role: 'listener', name: '🔍 聽故事的人', desc: '看表演，從卡片裡猜答案' },
+const PALETTE = [COLORS.red, COLORS.yellow, COLORS.blue, COLORS.green]
+const ROLES: { role: Role; name: string; desc: string; toys: number[] }[] = [
+  { role: 'teller', name: '說書人', desc: '用玩具演出答案', toys: [2, 9, 0] },
+  { role: 'listener', name: '聽故事的人', desc: '看表演，猜答案', toys: [7, 10, 13] },
 ]
 
-function hint(other: LobbyState['other']) {
+export function lobbyHint({ other }: LobbyState) {
   if (!other) return '把房號告訴朋友，等他加入'
   if (!other.online) return '對方斷線了，等他回來，或讓別人用房號加入'
   return other.ready ? '對方準備好了' : '對方在房間裡，還沒按準備'
 }
 
-interface Props {
-  state: LobbyState
-  send: Send
-  leave: () => void
-}
-
-export default function Lobby({ state, send, leave }: Props) {
+export default function Lobby({ state, send, leave }: { state: LobbyState; send: Send; leave: () => void }) {
   return (
-    <main id="lobby" className="center">
-      <p>房號</p>
-      <h1 id="lobbyCode">{state.code}</h1>
-      <p>{hint(state.other)}</p>
-      <div className="row" id="roles">
-        {ROLES.map(({ role, name, desc }) => {
-          const mine = state.role === role
-          const theirs = state.other?.role === role
-          return (
-            <button key={role} data-role={role} disabled={theirs} aria-pressed={mine} onClick={() => send({ type: 'role', role })}>
-              <b>{name}</b>
-              <span>{desc}</span>
-              <em>{mine ? '你（再按一次取消）' : theirs ? '對方選了' : ''}</em>
-            </button>
-          )
-        })}
-      </div>
-      <button id="ready" className="primary" disabled={!state.role} onClick={() => send({ type: 'ready' })}>
-        {!state.role ? '先選一個角色' : state.ready ? '已準備，按一下取消' : '準備好了'}
-      </button>
-      <button className="link" onClick={leave}>離開房間</button>
-    </main>
+    <>
+      <Corner leave={leave} />
+      {[...state.code].map((n, i) => (
+        <DropIn key={i} position={place(-1.95 + i * 1.3, 2.5)} delay={i * 0.1}>
+          <LetterBlock text={n} size={1.1} position={[0, 0, 0]} color={PALETTE[i]} />
+        </DropIn>
+      ))}
+      <Label flat text={lobbyHint(state)} size={0.32} position={place(0, 2)} />
+      {ROLES.map(({ role, name, desc, toys }, i) => {
+        const mine = state.role === role
+        const theirs = state.other?.role === role
+        return (
+          <Button
+            key={role}
+            id={role}
+            text={name}
+            note={mine ? '你（再按一次取消）' : theirs ? '對方選了' : desc}
+            x={i ? 3 : -3}
+            y={-0.65}
+            w={5.2}
+            h={3.1}
+            size={0.46}
+            disabled={theirs}
+            pressed={mine}
+            onPress={() => send({ type: 'role', role })}
+          >
+            {toys.map((t, n) => (
+              <group key={t} position={[(n - 1) * 1.45, 0, 0]} scale={1.05}>
+                <ToyModel t={t} />
+              </group>
+            ))}
+          </Button>
+        )
+      })}
+      <Button
+        id="ready"
+        text={!state.role ? '先選一個角色' : state.ready ? '等對方準備…' : '準備好了！'}
+        x={0}
+        y={-3.6}
+        w={5}
+        size={0.44}
+        color={COLORS.red}
+        textColor={COLORS.white}
+        disabled={!state.role}
+        pressed={state.ready}
+        onPress={() => send({ type: 'ready' })}
+      />
+    </>
   )
 }

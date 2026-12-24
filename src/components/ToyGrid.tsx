@@ -1,0 +1,75 @@
+import { useState } from 'react'
+import { TOYS } from '../../constants/toys.ts'
+import { COLORS } from '../../constants/theme.ts'
+import type { PlayingState, Send } from '../hooks/useGame.ts'
+import { useProxyButton } from '../hooks/useProxyButton.ts'
+import { play } from '../utils/sound.ts'
+import { screenOnTable, TABLE } from '../utils/table.ts'
+import Button from './Button.tsx'
+import Toy from './Toy.tsx'
+
+const COLUMNS = 10
+const spot = (t: number) => ({ x: -4.72 + (t % COLUMNS) * 1.05, z: -2.25 + Math.floor(t / COLUMNS) * 2.1 })
+
+function GridToy({ t, chosen, disabled, onPress }: { t: number; chosen: boolean; disabled: boolean; onPress: () => void }) {
+  const [hover, setHover] = useState(false)
+  const { x, z } = spot(t)
+  function press() {
+    if (disabled) return
+    play('pick')
+    onPress()
+  }
+  const at = screenOnTable(x, z, 0.4)
+  const focused = useProxyButton({ id: `toy-${t}`, label: TOYS[t], ...at, disabled, pressed: chosen, onPress: press })
+  const active = !disabled && (hover || focused)
+  return (
+    <group onClick={(e) => { e.stopPropagation(); press() }} onPointerOver={(e) => { e.stopPropagation(); setHover(true) }} onPointerOut={() => setHover(false)}>
+      <Toy t={t} x={x} z={z} scale={disabled ? 0.5 : 0.74} lift={chosen ? 0.32 : active ? 0.2 : 0} ring={chosen} turn={active ? 25 : 0} delay={t * 0.015} />
+    </group>
+  )
+}
+
+// 每題開始：30 秒內選 5 個
+export function PickToys({ state, send }: { state: PlayingState; send: Send }) {
+  const [draft, setDraft] = useState(state.draft)
+  const full = draft.length === 5
+
+  function toggle(t: number) {
+    const next = draft.includes(t) ? draft.filter((x) => x !== t) : [...draft, t]
+    setDraft(next)
+    send({ type: 'pick', toys: next }) // 先讓 server 知道，時間到才能只補缺的
+  }
+
+  return (
+    <>
+      <group position={TABLE}>
+        {TOYS.map((_, t) => <GridToy key={t} t={t} chosen={draft.includes(t)} disabled={full && !draft.includes(t)} onPress={() => toggle(t)} />)}
+      </group>
+      <Button id="pickDone" text={full ? '開演！' : `選 5 個玩具（${draft.length} / 5）`} x={-2.4} y={-3.75} w={5} size={0.4} color={COLORS.red} textColor={COLORS.white} disabled={!full} onPress={() => send({ type: 'pick', toys: draft, done: true })} />
+    </>
+  )
+}
+
+// 對方用了「換玩具」：先點桌上的，再點要換上的
+export function SwapToys({ state, send }: { state: PlayingState; send: Send }) {
+  const [out, setOut] = useState<number | null>(null) // 要拿走的是桌上第幾個
+  const onTable = state.toys.map((toy) => toy.t)
+
+  function press(t: number) {
+    const i = onTable.indexOf(t)
+    if (i >= 0) setOut(i)
+    else if (out !== null) send({ type: 'swap', i: out, toy: t })
+  }
+
+  return (
+    <>
+      <group position={TABLE}>
+        {TOYS.map((_, t) => {
+          const mine = onTable.includes(t)
+          return <GridToy key={t} t={t} chosen={out === null ? mine : onTable[out] === t} disabled={out === null && !mine} onPress={() => press(t)} />
+        })}
+      </group>
+      <Button id="keep" text="不換了，繼續演" x={-2.4} y={-3.75} w={5} size={0.4} onPress={() => send({ type: 'swap', cancel: true })} />
+    </>
+  )
+}

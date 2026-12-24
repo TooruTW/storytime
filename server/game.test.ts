@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DECK, drawCards, type Level } from './deck.ts'
+import { MODELS } from '../constants/models.ts'
 import { TOYS } from '../constants/toys.ts'
 import { ACT_MS, PICK_MS, REVEAL_MS, act, createRoom, moveToy, tick, view, type Player, type Room } from './game.ts'
 import type { RoundState, ToolName } from '../types.ts'
@@ -32,7 +33,7 @@ const next = ({ room }: Game) => tick(room, room.deadline!)
 
 test('題庫夠大、不重複，每次抽 10 張不同的', () => {
   assert.equal(TOYS.length, 30)
-  assert.ok(TOYS.every((t) => t.icon && t.name))
+  assert.ok(TOYS.every((name) => MODELS[name]?.length))
   assert.ok(DECK[1].length > 400 && DECK[2].length >= 60 && DECK[3].length >= 60)
   for (const level of [1, 2, 3] as Level[]) {
     assert.equal(new Set(DECK[level]).size, DECK[level].length)

@@ -1,36 +1,39 @@
-import { useState, type FormEvent } from 'react'
+import { COLORS } from '../../constants/theme.ts'
+import Button from '../components/Button.tsx'
+import Corner from '../components/Corner.tsx'
+import Label from '../components/Label.tsx'
+import { DropIn, LetterBlock } from '../components/Sign.tsx'
+import Toy from '../components/Toy.tsx'
 import type { Send } from '../hooks/useGame.ts'
+import { place } from '../utils/view.ts'
 
-export default function Home({ send }: { send: Send }) {
-  const [code, setCode] = useState('')
+const TITLE = [...'玩具劇場']
+const PALETTE = [COLORS.red, COLORS.yellow, COLORS.blue, COLORS.green]
+const PARADE = [2, 9, 0, 26, 3, 11, 5] // 騎士、龍、公主、城堡、巫師、雞、機器人
 
-  function join(e: FormEvent) {
-    e.preventDefault()
-    send({ type: 'join', code })
-  }
-
+// 房號用看不見的 <input> 打字（在 App.tsx），這裡只負責把數字畫成積木
+export default function Home({ code, send }: { code: string; send: Send }) {
   return (
-    <main id="home" className="center">
-      <h1>玩具劇場</h1>
-      <p>一個人用玩具演，不能說話。另一個人猜他在演什麼。</p>
-      <button id="create" className="primary" onClick={() => send({ type: 'create' })}>開新房間</button>
-      <form id="join" onSubmit={join}>
-        <label htmlFor="code">朋友給你的房號</label>
-        <div className="row">
-          <input
-            id="code"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            inputMode="numeric"
-            pattern="[0-9]{4}"
-            maxLength={4}
-            autoComplete="off"
-            required
-            placeholder="4 個數字"
-          />
-          <button>加入</button>
-        </div>
-      </form>
-    </main>
+    <>
+      <Corner />
+      {TITLE.map((text, i) => (
+        <DropIn key={text} position={place(-2.85 + i * 1.9, 1.85)} delay={i * 0.12}>
+          <LetterBlock text={text} size={1.6} position={[0, 0, 0]} color={PALETTE[i]} turn={[0.06, -0.04, 0.03, -0.07][i]} />
+        </DropIn>
+      ))}
+      {PARADE.map((t, i) => {
+        const [x, , z] = place(-5.1 + i * 1.7, -0.35)
+        return <Toy key={t} t={t} x={x} z={z} delay={0.5 + i * 0.08} turn={(3 - i) * 8} />
+      })}
+      <Label flat text="一個人用玩具演，不能說話。另一個人猜他在演什麼。" size={0.3} position={place(0, -1.75)} />
+      <Button id="create" text="開新房間" x={-4.3} y={-3.2} w={4.4} h={1} size={0.52} color={COLORS.red} textColor={COLORS.white} onPress={() => send({ type: 'create' })} />
+      <Label flat text="輸入朋友的房號" size={0.24} position={place(1.45, -2.32)} />
+      <group onClick={() => document.getElementById('code')?.focus()}>
+        {[0, 1, 2, 3].map((i) => (
+          <LetterBlock key={i} text={code[i] ?? ''} size={0.86} position={place(i * 0.96, -3.6)} color={i === code.length ? COLORS.yellow : COLORS.blue} />
+        ))}
+      </group>
+      <Button id="join" text="加入" x={5.3} y={-3.2} w={2.6} h={1} size={0.46} disabled={code.length !== 4} onPress={() => send({ type: 'join', code })} />
+    </>
   )
 }
