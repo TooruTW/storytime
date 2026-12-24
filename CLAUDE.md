@@ -4,7 +4,7 @@
 
 目前進度（自動載入，壓縮或開新 session 後從這裡接著做）：
 
-@PLAN.md
+@doc/PLAN.md
 
 ## 授權範圍
 
@@ -19,6 +19,7 @@
 - `server/`：連線、遊戲規則、抽題
 - `src/pages/`：一個畫面一個檔案；`src/components/`：畫面裡的元件；`src/hooks/`：custom hook
 - `types.ts`：server 和 React 共用的型別
+- `doc/`：文件。`CLAUDE.md` 例外，要留在根目錄才會自動載入
 
 ## 步驟
 
