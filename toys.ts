@@ -8,7 +8,7 @@ const list = {
 }
 export const TOYS = Object.entries(list).flatMap(([kind, s]) =>
   s.split(' ').map((x) => {
-    const [, icon, name] = x.match(/^(\P{Script=Han}+)(.+)$/u)
+    const [, icon, name] = x.match(/^(\P{Script=Han}+)(.+)$/u)!
     return { kind, icon, name }
   }),
 )

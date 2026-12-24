@@ -14,7 +14,7 @@ const SCENES = HEROES.flatMap((hero) =>
   PLOTS.filter((plot) => !plot.includes(hero)).map((plot) => ({ hero, plot })),
 )
 
-export function shuffle(items) {
+export function shuffle<T>(items: Iterable<T>): T[] {
   const a = [...items]
   for (let i = a.length - 1; i > 0; i--) {
     const j = randomInt(i + 1)
@@ -38,18 +38,20 @@ const IDEAS = `萬有引力 光合作用 磁力 慣性 摩擦力 浮力 黑洞 �
 忌妒 孤獨 後悔 信任 背叛 希望 貪心 勇氣 尷尬 懷念 焦慮 罪惡感
 雲端 病毒 防火牆 密碼 人工智慧 演算法 網路霸凌 備份 當機 洗版 虛擬實境 假新聞`
 
-const themes = (text) => text.split('\n').map((line) => line.split(' '))
+export type Level = 1 | 2 | 3
+
+const themes = (text: string) => text.split('\n').map((line) => line.split(' '))
 const THEMES = { 2: themes(TALES), 3: themes(IDEAS) }
 
-export const DECK = {
+export const DECK: Record<Level, string[]> = {
   1: SCENES.map((c) => c.hero + c.plot),
   2: THEMES[2].flat(),
   3: THEMES[3].flat(),
 }
 
 // level 1～3，越後面越抽象。只從少數主角或主題抽，讓卡片彼此相近，猜的人才要認真看。
-export function drawCards(level, n) {
-  if (level > 1) return shuffle(shuffle(THEMES[level]).slice(0, 3).flat()).slice(0, n)
+export function drawCards(level: Level, n: number): string[] {
+  if (level !== 1) return shuffle(shuffle(THEMES[level]).slice(0, 3).flat()).slice(0, n)
   const heroes = shuffle(HEROES).slice(0, 4)
   const plots = shuffle(PLOTS).slice(0, 5)
   const pool = SCENES.filter((c) => heroes.includes(c.hero) && plots.includes(c.plot))

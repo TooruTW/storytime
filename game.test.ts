@@ -1,13 +1,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DECK, drawCards } from './deck.js'
-import { TOYS } from './toys.js'
-import { ACT_MS, PICK_MS, REVEAL_MS, act, createRoom, moveToy, tick, view } from './game.js'
+import { DECK, drawCards, type Level } from './deck.ts'
+import { TOYS } from './toys.ts'
+import { ACT_MS, PICK_MS, REVEAL_MS, act, createRoom, moveToy, tick, view, type Player, type Room } from './game.ts'
+import type { RoundState, ToolName } from './types.ts'
 
-function start() {
+interface Game {
+  room: Room
+  t: Player
+  l: Player
+}
+
+function start(): Game {
   const room = createRoom('1234')
   const [t, l] = ['teller', 'listener'].map((role) => {
-    const p = { role: null, ready: false }
+    const p: Player = { role: null, ready: false }
     room.players.push(p)
     act(room, p, { type: 'role', role }, 0)
     return p
@@ -16,17 +23,18 @@ function start() {
   act(room, l, { type: 'ready' }, 0)
   return { room, t, l }
 }
-const left = (room) => room.cards.filter((c) => c.state === 'in')
-const pick = ({ room, t }) => act(room, t, { type: 'pick', toys: [0, 1, 2, 3, 4], done: true }, 0)
-const wrong = ({ room, l }) => act(room, l, { type: 'guess', id: left(room).find((c) => c.id !== room.answer && !room.hidden.includes(c.id)).id }, 0)
-const right = ({ room, l }) => act(room, l, { type: 'guess', id: room.answer }, 0)
-const next = ({ room }) => tick(room, room.deadline)
+const see = (room: Room, p: Player) => view(room, p, 0) as RoundState
+const left = (room: Room) => room.cards.filter((c) => c.state === 'in')
+const pick = ({ room, t }: Game) => act(room, t, { type: 'pick', toys: [0, 1, 2, 3, 4], done: true }, 0)
+const wrong = ({ room, l }: Game) => act(room, l, { type: 'guess', id: left(room).find((c) => c.id !== room.answer && !room.hidden.includes(c.id))!.id }, 0)
+const right = ({ room, l }: Game) => act(room, l, { type: 'guess', id: room.answer }, 0)
+const next = ({ room }: Game) => tick(room, room.deadline!)
 
 test('題庫夠大、不重複，每次抽 10 張不同的', () => {
   assert.equal(TOYS.length, 30)
   assert.ok(TOYS.every((t) => t.icon && t.name))
   assert.ok(DECK[1].length > 400 && DECK[2].length >= 60 && DECK[3].length >= 60)
-  for (const level of [1, 2, 3]) {
+  for (const level of [1, 2, 3] as Level[]) {
     assert.equal(new Set(DECK[level]).size, DECK[level].length)
     for (let i = 0; i < 200; i++) {
       const cards = drawCards(level, 10)
@@ -48,7 +56,7 @@ test('卡片數 10 → 7 → 6 → 5，第 3 題後結算', () => {
   assert.equal(left(g.room).length, 6)
   next(g); pick(g); right(g); next(g)
   assert.equal(g.room.phase, 'result')
-  assert.equal(view(g.room, g.l, 0).score, 5)
+  assert.equal(see(g.room, g.l).score, 5)
   act(g.room, g.l, { type: 'again', swap: true }, 0)
   assert.equal(g.l.role, 'teller')
   assert.equal(g.room.phase, 'lobby')
@@ -84,11 +92,11 @@ test('時間到：沒選滿自動補滿，表演超時算錯', () => {
 test('道具：遮牌不影響分數，每輪一次', () => {
   const g = start()
   pick(g)
-  const tool = (name) => act(g.room, g.l, { type: 'tool', name }, 0)
+  const tool = (name: ToolName) => act(g.room, g.l, { type: 'tool', name }, 0)
   tool('hide')
   assert.equal(g.room.hidden.length, 2)
   assert.ok(!g.room.hidden.includes(g.room.answer))
-  const before = g.room.deadline
+  const before = g.room.deadline!
   tool('time'); tool('time')
   assert.equal(g.room.deadline, before + 30_000)
   tool('swap')
@@ -103,10 +111,10 @@ test('道具：遮牌不影響分數，每輪一次', () => {
 
 test('答案不會送給聽故事的人，也不能越權或亂傳', () => {
   const g = start()
-  assert.equal(view(g.room, g.l, 0).answer, null)
+  assert.equal(see(g.room, g.l).answer, null)
   pick(g)
-  assert.equal(view(g.room, g.l, 0).answer, null)
-  assert.equal(view(g.room, g.t, 0).answer, g.room.answer)
+  assert.equal(see(g.room, g.l).answer, null)
+  assert.equal(see(g.room, g.t).answer, g.room.answer)
   act(g.room, g.t, { type: 'guess', id: g.room.answer }, 0)
   act(g.room, g.l, { type: 'shape', kind: 'line', x1: 0, y1: 0, x2: 9, y2: 9 }, 0)
   act(g.room, g.t, { type: 'shape', kind: 'pen', x1: 0, y1: 0, x2: 9, y2: 9 }, 0)
@@ -114,5 +122,5 @@ test('答案不會送給聽故事的人，也不能越權或亂傳', () => {
   assert.equal(g.room.shapes.length, 0)
   assert.equal(moveToy(g.room, g.l, { i: 0, x: 1, y: 1, r: 0 }), null)
   assert.equal(moveToy(g.room, g.t, { i: 'length', x: 1, y: 1, r: 0 }), null)
-  assert.equal(moveToy(g.room, g.t, { i: 0, x: 9999, y: 1, r: 0 }).x, 1000)
+  assert.equal(moveToy(g.room, g.t, { i: 0, x: 9999, y: 1, r: 0 })?.x, 1000)
 })

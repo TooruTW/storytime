@@ -1,14 +1,14 @@
-import { useGame } from './useGame.js'
-import Home from './Home.jsx'
-import Lobby from './Lobby.jsx'
-import Game from './Game.jsx'
-import Result from './Result.jsx'
+import { useGame } from './useGame.ts'
+import Home from './Home.tsx'
+import Lobby from './Lobby.tsx'
+import Game from './Game.tsx'
+import Result from './Result.tsx'
 
 export default function App() {
   const { state, toast, send, moveToy } = useGame()
 
   function leave() {
-    if (state.phase === 'lobby' || confirm('離開後這一輪會結束，確定嗎？')) send({ type: 'leave' })
+    if (state?.phase === 'lobby' || confirm('離開後這一輪會結束，確定嗎？')) send({ type: 'leave' })
   }
 
   let screen = null // undefined：還在連線

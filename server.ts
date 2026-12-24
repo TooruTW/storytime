@@ -4,18 +4,33 @@ import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { networkInterfaces } from 'node:os'
 import { randomInt, randomUUID } from 'node:crypto'
-import { WebSocketServer } from 'ws'
-import { act, createRoom, moveToy, tick, toLobby, view } from './game.js'
+import { WebSocket, WebSocketServer } from 'ws'
+import type { ViteDevServer } from 'vite'
+import { act, createRoom, moveToy, tick, toLobby, view, type Incoming, type Player, type Room } from './game.ts'
+import type { ServerMessage } from './types.ts'
+
+interface Seated extends Player {
+  ws: Socket | null
+  token: string
+}
+interface ServerRoom extends Room<Seated> {
+  emptySince?: number | null
+}
+// 每條連線多記兩件事：坐在哪個位子、有沒有回應 ping
+class Socket extends WebSocket {
+  seat: { room: ServerRoom; player: Seated } | null = null
+  alive = true
+}
 
 const PORT = Number(process.env.PORT) || 3000
 const EMPTY_ROOM_MS = 5 * 60_000
-const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css' }
+const TYPES: Record<string, string> = { html: 'text/html', js: 'text/javascript', css: 'text/css' }
 
 // pnpm dev：Vite 即時編譯 React，改檔案畫面馬上更新
 // pnpm start：送出 vite build 做好的 dist/，啟動時全部讀進來，清單外的網址一律 404
 const DIST = new URL('dist/', import.meta.url)
-let vite
-const files = new Map()
+let vite: ViteDevServer | undefined
+const files = new Map<string, { body: Buffer; type: string }>()
 if (process.argv.includes('--dev')) {
   vite = await (await import('vite')).createServer({ server: { middlewareMode: true } })
 } else {
@@ -23,36 +38,36 @@ if (process.argv.includes('--dev')) {
     if (!f.isFile()) continue
     const path = join(f.parentPath, f.name)
     const url = '/' + relative(fileURLToPath(DIST), path).replaceAll('\\', '/')
-    files.set(url === '/index.html' ? '/' : url, { body: await readFile(path), type: TYPES[f.name.split('.').pop()] })
+    files.set(url === '/index.html' ? '/' : url, { body: await readFile(path), type: TYPES[f.name.split('.').pop()!] })
   }
 }
 
 const http = createServer((req, res) => {
   if (vite) return vite.middlewares(req, res)
-  const file = files.get(req.url.split('?')[0])
+  const file = files.get(req.url!.split('?')[0])
   if (!file) return res.writeHead(404).end('Not found')
   res.writeHead(200, { 'content-type': `${file.type}; charset=utf-8`, 'cache-control': 'no-cache' }).end(file.body)
 })
 
 // ponytail: 房間只存在記憶體，伺服器重開就消失；要保留戰績時再接資料庫。
-const rooms = new Map()
-const send = (ws, data) => ws?.readyState === 1 && ws.send(JSON.stringify(data))
-const fail = (ws, msg) => send(ws, { type: 'error', msg })
-const broadcast = (room) => room.players.forEach((p) => send(p.ws, view(room, p, Date.now())))
+const rooms = new Map<string, ServerRoom>()
+const send = (ws: Socket | null, data: ServerMessage) => ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify(data))
+const fail = (ws: Socket, msg: string) => send(ws, { type: 'error', msg })
+const broadcast = (room: ServerRoom) => room.players.forEach((p) => send(p.ws, view(room, p, Date.now())))
 
 function newCode() {
-  let code
+  let code: string
   do code = String(randomInt(1000, 10000))
   while (rooms.has(code))
   return code
 }
 
-function enter(ws, m) {
+function enter(ws: Socket, m: Incoming) {
   let room = rooms.get(String(m.code))
-  let player
+  let player: Seated | undefined
   if (m.type === 'create') {
     if (rooms.size >= 500) return fail(ws, '房間太多了，請稍後再試')
-    room = createRoom(newCode())
+    room = createRoom<Seated>(newCode())
     rooms.set(room.code, room)
   }
   if (!room) return send(ws, { type: 'gone', msg: '找不到這個房間' })
@@ -61,7 +76,7 @@ function enter(ws, m) {
     if (!player) return send(ws, { type: 'gone', msg: '你已經不在這個房間了' })
   } else {
     // 有人斷線時，新加入的人直接接他的位子
-    player = room.players.length < 2 ? { role: null, ready: false } : room.players.find((p) => !p.ws)
+    player = room.players.length < 2 ? { role: null, ready: false, ws: null, token: '' } : room.players.find((p) => !p.ws)
     if (!player) return fail(ws, '這個房間已經滿了')
     if (!room.players.includes(player)) room.players.push(player)
     player.token = randomUUID()
@@ -77,8 +92,8 @@ function enter(ws, m) {
   broadcast(room)
 }
 
-function leave(ws) {
-  const { room, player } = ws.seat
+function leave(ws: Socket) {
+  const { room, player } = ws.seat!
   ws.seat = null
   room.players = room.players.filter((p) => p !== player)
   toLobby(room)
@@ -87,17 +102,16 @@ function leave(ws) {
   send(ws, { type: 'gone' })
 }
 
-const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: 4096 })
+const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: 4096, WebSocket: Socket })
 wss.on('connection', (ws) => {
-  ws.alive = true
   ws.on('pong', () => (ws.alive = true))
   ws.on('error', () => {})
   ws.on('message', (raw) => {
     // 一則壞訊息不能拖垮所有房間
     try {
-      handle(ws, JSON.parse(raw))
+      handle(ws, JSON.parse(String(raw)))
     } catch (e) {
-      console.error('忽略壞訊息：', e.message)
+      console.error('忽略壞訊息：', e)
     }
   })
   ws.on('close', () => {
@@ -105,14 +119,14 @@ wss.on('connection', (ws) => {
     const { room, player } = ws.seat
     player.ws = null
     if (room.phase === 'lobby') player.ready = false
-    if (player.role === 'teller') room.toys?.forEach((o) => (o.held = false))
+    if (player.role === 'teller') room.toys.forEach((o) => (o.held = false))
     broadcast(room)
   })
 })
 
-function handle(ws, m) {
+function handle(ws: Socket, m: Incoming) {
   if (!m || typeof m !== 'object') return
-  if (!ws.seat) return ['create', 'join', 'rejoin'].includes(m.type) ? enter(ws, m) : undefined
+  if (!ws.seat) return m.type === 'create' || m.type === 'join' || m.type === 'rejoin' ? enter(ws, m) : undefined
   const { room, player } = ws.seat
   if (m.type === 'leave') return leave(ws)
   if (m.type === 'move') {
@@ -142,7 +156,7 @@ setInterval(() => {
   }
 }, 10_000)
 
-const quit = (e) => {
+const quit = (e: NodeJS.ErrnoException) => {
   console.error(e.code === 'EADDRINUSE' ? `連接埠 ${PORT} 已被占用，先關掉另一個，或設定 PORT 換一個` : e)
   process.exit(1)
 }
@@ -151,5 +165,5 @@ wss.on('error', quit)
 http.listen(PORT, () => {
   console.log(`這台電腦：http://localhost:${PORT}`)
   for (const n of Object.values(networkInterfaces()).flat())
-    if (n.family === 'IPv4' && !n.internal) console.log(`同一個 Wi-Fi：http://${n.address}:${PORT}`)
+    if (n?.family === 'IPv4' && !n.internal) console.log(`同一個 Wi-Fi：http://${n.address}:${PORT}`)
 })

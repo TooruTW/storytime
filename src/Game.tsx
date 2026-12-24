@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react'
-import Stage from './Stage.jsx'
-import Cards from './Cards.jsx'
-import { PickBox, SwapBox } from './ToyBox.jsx'
+import Stage from './Stage.tsx'
+import Cards from './Cards.tsx'
+import { PickBox, SwapBox } from './ToyBox.tsx'
+import type { ShapeKind, ToolName } from '../types.ts'
+import type { MoveToy, PlayingState, Send } from './useGame.ts'
+
+export type Mode = 'move' | 'erase' | ShapeKind
 
 const LEVELS = ['具體情境', '轉個彎', '抽象概念']
-const MODES = [
+const MODES: [Mode, string][] = [
   ['move', '✋ 拿玩具'],
   ['line', '╱ 直線'],
   ['arrow', '➚ 箭頭'],
@@ -12,21 +16,21 @@ const MODES = [
   ['circle', '◯ 圓形'],
   ['erase', '擦掉圖形'],
 ]
-const TOOLS = [
+const TOOLS: [ToolName, string, string][] = [
   ['hide', '🙈 遮牌', '遮住 2 張錯的'],
   ['time', '⏰ 加時', '多 30 秒'],
   ['swap', '🎁 換玩具', '說書人可換 1 個'],
 ]
 
-function headline({ phase, role, cards, answer, history, swapping }) {
-  const text = cards[answer]?.text // 猜的人在公布前沒有 answer
-  if (phase === 'reveal') return `${history.at(-1).ok ? '猜對了！' : '這題沒猜中。'}答案是「${text}」`
+function headline({ phase, role, cards, answer, history, swapping }: PlayingState) {
+  const text = answer === null ? '' : cards[answer].text // 猜的人在公布前沒有 answer
+  if (phase === 'reveal') return `${history.at(-1)?.ok ? '猜對了！' : '這題沒猜中。'}答案是「${text}」`
   if (role === 'teller') return `${phase === 'pick' ? '選 5 個玩具來演' : '不說話，演出'}「${text}」`
   if (phase === 'pick') return '說書人正在挑玩具，先看看有哪些卡片'
   return swapping ? '等說書人換玩具，可以繼續猜' : '他在演哪一張？'
 }
 
-function Clock({ endsAt }) {
+function Clock({ endsAt }: { endsAt: number }) {
   const [now, setNow] = useState(() => performance.now())
   useEffect(() => {
     const timer = setInterval(() => setNow(performance.now()), 200)
@@ -36,8 +40,15 @@ function Clock({ endsAt }) {
   return <span id="clock" role="timer" className={seconds <= 10 ? 'low' : ''}>{seconds} 秒</span>
 }
 
-export default function Game({ state, send, moveToy, leave }) {
-  const [mode, setMode] = useState('move')
+interface Props {
+  state: PlayingState
+  send: Send
+  moveToy: MoveToy
+  leave: () => void
+}
+
+export default function Game({ state, send, moveToy, leave }: Props) {
+  const [mode, setMode] = useState<Mode>('move')
   const [active, setActive] = useState(0) // 最後碰過的玩具，左轉、右轉、翻面都作用在它身上
   const teller = state.role === 'teller'
   const acting = state.phase === 'act'

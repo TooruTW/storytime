@@ -1,9 +1,18 @@
-function describe({ ok, wrong }) {
+import type { Answered } from '../types.ts'
+import type { PlayingState, Send } from './useGame.ts'
+
+function describe({ ok, wrong }: Answered) {
   if (!ok) return '沒猜中'
   return wrong ? `錯 ${wrong} 次後猜對` : '一次就猜對'
 }
 
-export default function Result({ state, send, leave }) {
+interface Props {
+  state: PlayingState
+  send: Send
+  leave: () => void
+}
+
+export default function Result({ state, send, leave }: Props) {
   const right = state.history.filter((h) => h.ok).length
   return (
     <main id="result" className="center">

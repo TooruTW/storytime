@@ -1,10 +1,17 @@
-import { useState } from 'react'
-import { TOYS } from '../toys.js'
+import { useState, type ComponentProps } from 'react'
+import { TOYS } from '../toys.ts'
+import type { PlayingState, Send } from './useGame.ts'
+
+type ButtonProps = ComponentProps<'button'>
+interface BoxProps {
+  state: PlayingState
+  send: Send
+}
 
 // 玩具的編號就是它在 TOYS 裡的位置
 const KINDS = [...Map.groupBy(TOYS.keys(), (t) => TOYS[t].kind)]
 
-function ToyButton({ t, ...props }) {
+function ToyButton({ t, ...props }: { t: number } & ButtonProps) {
   return (
     <button className="toybtn" data-toy={t} {...props}>
       <i>{TOYS[t].icon}</i>
@@ -13,7 +20,7 @@ function ToyButton({ t, ...props }) {
   )
 }
 
-function AllToys({ buttonProps }) {
+function AllToys({ buttonProps }: { buttonProps: (t: number) => ButtonProps }) {
   return (
     <div className="kinds">
       {KINDS.map(([kind, toys]) => (
@@ -27,11 +34,11 @@ function AllToys({ buttonProps }) {
 }
 
 // 每題開始：30 秒內選 5 個
-export function PickBox({ state, send }) {
+export function PickBox({ state, send }: BoxProps) {
   const [draft, setDraft] = useState(state.draft)
   const full = draft.length === 5
 
-  function toggle(t) {
+  function toggle(t: number) {
     const next = draft.includes(t) ? draft.filter((x) => x !== t) : [...draft, t]
     setDraft(next)
     send({ type: 'pick', toys: next }) // 先讓 server 知道，時間到才能只補缺的
@@ -54,8 +61,8 @@ export function PickBox({ state, send }) {
 }
 
 // 對方用了「換玩具」
-export function SwapBox({ state, send }) {
-  const [out, setOut] = useState(null) // 要拿走的是桌上第幾個
+export function SwapBox({ state, send }: BoxProps) {
+  const [out, setOut] = useState<number | null>(null) // 要拿走的是桌上第幾個
   const onTable = state.toys.map((toy) => toy.t)
 
   return (
@@ -69,7 +76,7 @@ export function SwapBox({ state, send }) {
       <AllToys
         buttonProps={(t) => ({
           disabled: out === null || onTable.includes(t),
-          onClick: () => send({ type: 'swap', i: out, toy: t }),
+          onClick: () => out !== null && send({ type: 'swap', i: out, toy: t }),
         })}
       />
     </div>

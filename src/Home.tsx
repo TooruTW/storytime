@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
+import type { Send } from './useGame.ts'
 
-export default function Home({ send }) {
+export default function Home({ send }: { send: Send }) {
   const [code, setCode] = useState('')
 
-  function join(e) {
+  function join(e: FormEvent) {
     e.preventDefault()
     send({ type: 'join', code })
   }

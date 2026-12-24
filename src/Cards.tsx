@@ -1,15 +1,23 @@
 import { useState } from 'react'
+import type { Card } from '../types.ts'
+import type { PlayingState, Send } from './useGame.ts'
 
-export default function Cards({ state, remain, send }) {
-  const [picked, setPicked] = useState(null)
+interface Props {
+  state: PlayingState
+  remain: number
+  send: Send
+}
+
+export default function Cards({ state, remain, send }: Props) {
+  const [picked, setPicked] = useState<number | null>(null)
   const { cards, hidden, answer } = state
   const teller = state.role === 'teller'
   const acting = state.phase === 'act'
-  const canGuess = (card) => card?.state === 'in' && !hidden.includes(card.id)
+  const canGuess = (card: Card) => card.state === 'in' && !hidden.includes(card.id)
   // 選到的卡被刪掉或遮住，就當作沒選
-  const selected = canGuess(cards[picked]) ? picked : null
+  const selected = picked !== null && canGuess(cards[picked]) ? picked : null
 
-  function look(card) {
+  function look(card: Card) {
     if (card.id === answer) return 'answer'
     if (card.state === 'wrong') return 'wrong'
     return hidden.includes(card.id) ? 'covered' : ''
@@ -32,7 +40,7 @@ export default function Cards({ state, remain, send }) {
         ))}
       </div>
       {!teller && (
-        <button id="guess" className="primary" disabled={!acting || selected === null} onClick={() => send({ type: 'guess', id: selected })}>
+        <button id="guess" className="primary" disabled={!acting || selected === null} onClick={() => selected !== null && send({ type: 'guess', id: selected })}>
           就是這張
         </button>
       )}
