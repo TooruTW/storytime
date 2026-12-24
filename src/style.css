@@ -1,6 +1,5 @@
 :root { --ink:#27303f; --paper:#fbf6ea; --table:#d9e8dc; --line:#c5bda8; --red:#c8412f; --blue:#23577a; --yellow:#f3c44b; }
 * { box-sizing:border-box; }
-[hidden] { display:none !important; }
 body { margin:0; min-height:100dvh; background:var(--paper); color:var(--ink); font:16px/1.5 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif; }
 h1,h2,p { margin:0; }
 button,input { font:inherit; color:inherit; }
@@ -65,6 +64,6 @@ footer { grid-column:1/-1; }
   #game header { gap:12px; flex-wrap:wrap; }
   #table { aspect-ratio:5/3; }
   #box { position:static; }
-  #table:has(#box:not([hidden])) { aspect-ratio:auto; }
-  #table:has(#box:not([hidden])) #stage { display:none; }
+  #table:has(#box) { aspect-ratio:auto; }
+  #table:has(#box) #stage { display:none; }
 }

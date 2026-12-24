@@ -1,5 +1,7 @@
 import { createServer } from 'node:http'
-import { readFile } from 'node:fs/promises'
+import { readFile, readdir } from 'node:fs/promises'
+import { join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { networkInterfaces } from 'node:os'
 import { randomInt, randomUUID } from 'node:crypto'
 import { WebSocketServer } from 'ws'
@@ -7,22 +9,29 @@ import { act, createRoom, moveToy, tick, toLobby, view } from './game.js'
 
 const PORT = Number(process.env.PORT) || 3000
 const EMPTY_ROOM_MS = 5 * 60_000
-const FILES = {
-  '/': ['index.html', 'text/html'],
-  '/style.css': ['style.css', 'text/css'],
-  '/client.js': ['client.js', 'text/javascript'],
-  '/toys.js': ['toys.js', 'text/javascript'],
+const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css' }
+
+// pnpm dev：Vite 即時編譯 React，改檔案畫面馬上更新
+// pnpm start：送出 vite build 做好的 dist/，啟動時全部讀進來，清單外的網址一律 404
+const DIST = new URL('dist/', import.meta.url)
+let vite
+const files = new Map()
+if (process.argv.includes('--dev')) {
+  vite = await (await import('vite')).createServer({ server: { middlewareMode: true } })
+} else {
+  for (const f of await readdir(DIST, { recursive: true, withFileTypes: true })) {
+    if (!f.isFile()) continue
+    const path = join(f.parentPath, f.name)
+    const url = '/' + relative(fileURLToPath(DIST), path).replaceAll('\\', '/')
+    files.set(url === '/index.html' ? '/' : url, { body: await readFile(path), type: TYPES[f.name.split('.').pop()] })
+  }
 }
 
-const http = createServer(async (req, res) => {
-  const file = FILES[req.url.split('?')[0]]
+const http = createServer((req, res) => {
+  if (vite) return vite.middlewares(req, res)
+  const file = files.get(req.url.split('?')[0])
   if (!file) return res.writeHead(404).end('Not found')
-  try {
-    const body = await readFile(new URL(`public/${file[0]}`, import.meta.url))
-    res.writeHead(200, { 'content-type': `${file[1]}; charset=utf-8`, 'cache-control': 'no-cache' }).end(body)
-  } catch {
-    res.writeHead(500).end('Server error')
-  }
+  res.writeHead(200, { 'content-type': `${file.type}; charset=utf-8`, 'cache-control': 'no-cache' }).end(file.body)
 })
 
 // ponytail: 房間只存在記憶體，伺服器重開就消失；要保留戰績時再接資料庫。
@@ -78,7 +87,7 @@ function leave(ws) {
   send(ws, { type: 'gone' })
 }
 
-const wss = new WebSocketServer({ server: http, maxPayload: 4096 })
+const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: 4096 })
 wss.on('connection', (ws) => {
   ws.alive = true
   ws.on('pong', () => (ws.alive = true))

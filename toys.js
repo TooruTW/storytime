@@ -1,4 +1,4 @@
-// 伺服器和瀏覽器共用。emoji 只用 Windows 10 字型有的。
+// server 和 React 共用。emoji 只用 Windows 10 字型有的。
 const list = {
   人物: '👸公主 👑國王 🛡️騎士 🧙巫師 👻鬼 🤖機器人 👶寶寶 👮警察',
   動物: '🐴馬 🐉龍 🐱貓 🐔雞 🐟魚 🐻熊',

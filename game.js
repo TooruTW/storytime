@@ -1,7 +1,7 @@
 // 遊戲規則。不碰網路，時間由外面傳進來，方便測試。
 import { randomInt } from 'node:crypto'
 import { drawCards, shuffle } from './deck.js'
-import { TOYS } from './public/toys.js'
+import { TOYS } from './toys.js'
 
 export const PICK_MS = 30_000
 export const ACT_MS = 120_000

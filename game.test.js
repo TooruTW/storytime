@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DECK, drawCards } from './deck.js'
-import { TOYS } from './public/toys.js'
+import { TOYS } from './toys.js'
 import { ACT_MS, PICK_MS, REVEAL_MS, act, createRoom, moveToy, tick, view } from './game.js'
 
 function start() {

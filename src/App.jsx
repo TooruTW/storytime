@@ -1,0 +1,27 @@
+import { useGame } from './useGame.js'
+import Home from './Home.jsx'
+import Lobby from './Lobby.jsx'
+import Game from './Game.jsx'
+import Result from './Result.jsx'
+
+export default function App() {
+  const { state, toast, send, moveToy } = useGame()
+
+  function leave() {
+    if (state.phase === 'lobby' || confirm('離開後這一輪會結束，確定嗎？')) send({ type: 'leave' })
+  }
+
+  let screen = null // undefined：還在連線
+  if (state === null) screen = <Home send={send} />
+  else if (state?.phase === 'lobby') screen = <Lobby state={state} send={send} leave={leave} />
+  else if (state?.phase === 'result') screen = <Result state={state} send={send} leave={leave} />
+  // key 一變 React 就重建整個元件，選到的卡片、畫圖工具等 useState 會自動歸零
+  else if (state) screen = <Game key={`${state.q}-${state.phase}`} state={state} send={send} moveToy={moveToy} leave={leave} />
+
+  return (
+    <>
+      <p id="toast" role="status" aria-live="polite">{toast}</p>
+      {screen}
+    </>
+  )
+}
