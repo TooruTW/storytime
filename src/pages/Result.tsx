@@ -1,5 +1,5 @@
-import type { Answered } from '../types.ts'
-import type { PlayingState, Send } from './useGame.ts'
+import type { Answered } from '../../types.ts'
+import type { PlayingState, Send } from '../hooks/useGame.ts'
 
 function describe({ ok, wrong }: Answered) {
   if (!ok) return '沒猜中'

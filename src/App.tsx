@@ -1,8 +1,8 @@
-import { useGame } from './useGame.ts'
-import Home from './Home.tsx'
-import Lobby from './Lobby.tsx'
-import Game from './Game.tsx'
-import Result from './Result.tsx'
+import { useGame } from './hooks/useGame.ts'
+import Home from './pages/Home.tsx'
+import Lobby from './pages/Lobby.tsx'
+import Game from './pages/Game.tsx'
+import Result from './pages/Result.tsx'
 
 export default function App() {
   const { state, toast, send, moveToy } = useGame()

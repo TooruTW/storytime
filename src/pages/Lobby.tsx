@@ -1,5 +1,5 @@
-import type { LobbyState, Role } from '../types.ts'
-import type { Send } from './useGame.ts'
+import type { LobbyState, Role } from '../../types.ts'
+import type { Send } from '../hooks/useGame.ts'
 
 const ROLES: { role: Role; name: string; desc: string }[] = [
   { role: 'teller', name: '🎭 說書人', desc: '用玩具和圖形演出答案' },

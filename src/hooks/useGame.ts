@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ClientMessage, GameState, LobbyState, MoveMessage, RoundState, ServerMessage, Toy } from '../types.ts'
+import type { ClientMessage, GameState, LobbyState, MoveMessage, RoundState, ServerMessage, Toy } from '../../types.ts'
 
 // 多存一個倒數結束的時間，用自己電腦的時鐘算，兩台電腦時間不同也沒關係
 export type PlayingState = RoundState & { endsAt: number }

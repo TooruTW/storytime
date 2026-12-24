@@ -1,8 +1,8 @@
 // 遊戲規則。不碰網路，時間由外面傳進來，方便測試。
 import { randomInt } from 'node:crypto'
 import { drawCards, shuffle, type Level } from './deck.ts'
-import { TOYS } from './toys.ts'
-import type { Answered, Card, GameState, MoveMessage, Role, Shape, ShapeKind, ToolName, Toy } from './types.ts'
+import { TOYS } from '../constants/toys.ts'
+import type { Answered, Card, GameState, MoveMessage, Role, Shape, ShapeKind, ToolName, Toy } from '../types.ts'
 
 export interface Player {
   role: Role | null

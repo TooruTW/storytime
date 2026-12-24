@@ -7,7 +7,7 @@ import { randomInt, randomUUID } from 'node:crypto'
 import { WebSocket, WebSocketServer } from 'ws'
 import type { ViteDevServer } from 'vite'
 import { act, createRoom, moveToy, tick, toLobby, view, type Incoming, type Player, type Room } from './game.ts'
-import type { ServerMessage } from './types.ts'
+import type { ServerMessage } from '../types.ts'
 
 interface Seated extends Player {
   ws: Socket | null
@@ -28,7 +28,7 @@ const TYPES: Record<string, string> = { html: 'text/html', js: 'text/javascript'
 
 // pnpm dev：Vite 即時編譯 React，改檔案畫面馬上更新
 // pnpm start：送出 vite build 做好的 dist/，啟動時全部讀進來，清單外的網址一律 404
-const DIST = new URL('dist/', import.meta.url)
+const DIST = new URL('../dist/', import.meta.url)
 let vite: ViteDevServer | undefined
 const files = new Map<string, { body: Buffer; type: string }>()
 if (process.argv.includes('--dev')) {

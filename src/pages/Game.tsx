@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
-import Stage from './Stage.tsx'
-import Cards from './Cards.tsx'
-import { PickBox, SwapBox } from './ToyBox.tsx'
-import type { ShapeKind, ToolName } from '../types.ts'
-import type { MoveToy, PlayingState, Send } from './useGame.ts'
-
-export type Mode = 'move' | 'erase' | ShapeKind
+import Stage, { type Mode } from '../components/Stage.tsx'
+import Cards from '../components/Cards.tsx'
+import { PickBox, SwapBox } from '../components/ToyBox.tsx'
+import type { ToolName } from '../../types.ts'
+import type { MoveToy, PlayingState, Send } from '../hooks/useGame.ts'
 
 const LEVELS = ['具體情境', '轉個彎', '抽象概念']
 const MODES: [Mode, string][] = [

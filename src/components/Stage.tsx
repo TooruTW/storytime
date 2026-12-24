@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ComponentProps, type KeyboardEvent, type PointerEvent } from 'react'
-import { TOYS } from '../toys.ts'
-import type { NewShape, Toy as ToyData } from '../types.ts'
-import type { Mode } from './Game.tsx'
-import type { MoveToy, PlayingState, Send } from './useGame.ts'
+import { TOYS } from '../../constants/toys.ts'
+import type { NewShape, ShapeKind, Toy as ToyData } from '../../types.ts'
+import type { MoveToy, PlayingState, Send } from '../hooks/useGame.ts'
+
+export type Mode = 'move' | 'erase' | ShapeKind
 
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }
 

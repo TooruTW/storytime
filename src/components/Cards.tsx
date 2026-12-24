@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import type { Card } from '../types.ts'
-import type { PlayingState, Send } from './useGame.ts'
+import type { Card } from '../../types.ts'
+import type { PlayingState, Send } from '../hooks/useGame.ts'
 
 interface Props {
   state: PlayingState

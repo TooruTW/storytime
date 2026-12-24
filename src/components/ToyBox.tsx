@@ -1,6 +1,6 @@
 import { useState, type ComponentProps } from 'react'
-import { TOYS } from '../toys.ts'
-import type { PlayingState, Send } from './useGame.ts'
+import { TOYS } from '../../constants/toys.ts'
+import type { PlayingState, Send } from '../hooks/useGame.ts'
 
 type ButtonProps = ComponentProps<'button'>
 interface BoxProps {

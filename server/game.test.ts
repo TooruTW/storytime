@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DECK, drawCards, type Level } from './deck.ts'
-import { TOYS } from './toys.ts'
+import { TOYS } from '../constants/toys.ts'
 import { ACT_MS, PICK_MS, REVEAL_MS, act, createRoom, moveToy, tick, view, type Player, type Room } from './game.ts'
-import type { RoundState, ToolName } from './types.ts'
+import type { RoundState, ToolName } from '../types.ts'
 
 interface Game {
   room: Room

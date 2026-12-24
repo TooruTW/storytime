@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import type { Send } from './useGame.ts'
+import type { Send } from '../hooks/useGame.ts'
 
 export default function Home({ send }: { send: Send }) {
   const [code, setCode] = useState('')

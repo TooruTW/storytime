@@ -13,6 +13,13 @@
 - 不做：push、部署、花錢、註冊帳號、對外發布。遇到需要這些的功能，改用免費的本機做法，並記進「完成後要告訴使用者」。
 - 密碼和 API key 只放 `.env`，不進 git，不印出來。
 
+## 資料夾
+
+- `constants/`：固定資料，用大寫常數（題目 `topics.ts`、玩具 `toys.ts`）
+- `server/`：連線、遊戲規則、抽題
+- `src/pages/`：一個畫面一個檔案；`src/components/`：畫面裡的元件；`src/hooks/`：custom hook
+- `types.ts`：server 和 React 共用的型別
+
 ## 步驟
 
 1. **定規格**：把題目寫成 PLAN.md 的一句話、完成條件、不做的事。完成條件要能實際操作驗證，最多 5 條。
