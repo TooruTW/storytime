@@ -1,11 +1,11 @@
 import { useThree } from '@react-three/fiber'
-import { ConvexHullCollider, CuboidCollider, CylinderCollider, Physics, RigidBody, useAfterPhysicsStep, type RapierRigidBody } from '@react-three/rapier'
-import { useMemo, useRef, useState } from 'react'
+import { CapsuleCollider, ConvexHullCollider, CuboidCollider, CylinderCollider, interactionGroups, Physics, RigidBody, useAfterPhysicsStep, useBeforePhysicsStep, type RapierRigidBody } from '@react-three/rapier'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
 import { MODELS, type Vec3 } from '../../constants/models.ts'
 import { TOYS } from '../../constants/toys.ts'
 import { knock } from '../utils/sound.ts'
-import { dropHeight, place } from '../utils/view.ts'
+import { CAMERA, dropHeight, FACE_CAMERA, place } from '../utils/view.ts'
 import ToyModel, { GEOMETRY } from './ToyModel.tsx'
 
 const LINE = -0.35 // 玩具大約落在畫面的這個高度
@@ -16,6 +16,8 @@ const SPIN = 1.4
 const GRAVITY = -30
 const MIN_HIT = 1.5 // 比這輕的碰撞不出聲
 const MAX_HIT = 18 // 這麼重就是最大聲
+const MAX_PUSH = 20 // 滑鼠甩再快，撥玩具的速度也不超過這個，不然會把玩具打飛
+const POLE = 4 // 滑鼠那根棒子的一半長度
 // 看不見的牆，擋住玩具不要滾去撞標題、蓋到文字。[中心, 半邊長]
 const WALLS: [Vec3, Vec3][] = [
   [[0, -0.5, 0], [30, 0.5, 30]], // 地板
@@ -79,12 +81,51 @@ function FallingToy({ t, x, order }: { t: number; x: number; order: number }) {
   )
 }
 
+// 滑鼠或手指：一根看不見的棒子，從游標沿著視線插到地板，所以畫面上碰到哪裡就撥到哪裡。
+// 用有重量的物體去追游標，不直接搬過去，玩具被夾在牆邊時才不會被硬擠出牆外
+function Finger() {
+  const body = useRef<RapierRigidBody>(null)
+  const touching = useRef(false)
+  const { gl, pointer, camera, size } = useThree()
+  useEffect(() => {
+    const el = gl.domElement
+    const on = () => { touching.current = true }
+    const off = () => { touching.current = false } // 滑鼠離開視窗、手指放開
+    el.addEventListener('pointermove', on)
+    el.addEventListener('pointerdown', on)
+    el.addEventListener('pointerleave', off)
+    return () => {
+      el.removeEventListener('pointermove', on)
+      el.removeEventListener('pointerdown', on)
+      el.removeEventListener('pointerleave', off)
+    }
+  }, [gl])
+  useBeforePhysicsStep((world) => {
+    const b = body.current
+    if (!b) return
+    if (!touching.current) return b.setEnabled(false)
+    const goal = new Vector3(...place((pointer.x * size.width) / 2 / camera.zoom, (pointer.y * size.height) / 2 / camera.zoom))
+    goal.addScaledVector(new Vector3(...CAMERA).normalize(), POLE)
+    if (!b.isEnabled()) {
+      b.setEnabled(true)
+      b.setTranslation(goal, true) // 剛碰到畫面，直接出現在那裡，不要從舊位置掃過來
+    }
+    b.setLinvel(goal.sub(b.translation()).divideScalar(world.timestep).clampLength(0, MAX_PUSH), true)
+  })
+  return (
+    <RigidBody ref={body} colliders={false} ccd gravityScale={0} lockRotations rotation={[FACE_CAMERA, 0, 0]} position={[0, -50, 0]}>
+      <CapsuleCollider args={[POLE, 0.2]} mass={1} friction={0.2} collisionGroups={interactionGroups(1, 0)} />
+    </RigidBody>
+  )
+}
+
 // 首頁的玩具，用物理引擎真的掉下來。只有首頁會載入這個檔案
 export default function ToyPile({ toys }: { toys: number[] }) {
   return (
     <Physics gravity={[0, GRAVITY, 0]}>
-      {WALLS.map(([position, half], i) => <CuboidCollider key={i} position={position} args={half} friction={0.9} />)}
+      {WALLS.map(([position, half], i) => <CuboidCollider key={i} position={position} args={half} friction={0.9} collisionGroups={interactionGroups(2)} />)}
       {toys.map((t, i) => <FallingToy key={t} t={t} x={(i - (toys.length - 1) / 2) * GAP} order={i} />)}
+      <Finger />
     </Physics>
   )
 }
