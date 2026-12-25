@@ -1,5 +1,6 @@
 import { lazy, useEffect, useState, type ComponentType } from 'react'
 import { COLORS } from '../../constants/theme.ts'
+import { TOYS } from '../../constants/toys.ts'
 import Button from '../components/Button.tsx'
 import Corner from '../components/Corner.tsx'
 import ShakingBox from '../components/ShakingBox.tsx'
@@ -14,12 +15,19 @@ const ToyPile = lazy<ComponentType<{ toys: number[] }>>(() => import('../compone
 
 const TITLE = [...'玩具劇場']
 const PALETTE = [COLORS.red, COLORS.yellow, COLORS.blue, COLORS.green]
-const PARADE = [2, 9, 0, 26, 3, 11, 5] // 騎士、龍、公主、城堡、巫師、雞、機器人
+
+// 從玩具箱隨機拿 6 個不重複的
+function randomToys() {
+  const toys = new Set<number>()
+  while (toys.size < 6) toys.add(Math.floor(Math.random() * TOYS.length))
+  return [...toys]
+}
 
 // 房號用看不見的 <input> 打字（在 App.tsx），這裡只負責把數字畫成積木
 export default function Home({ code, send }: { code: string; send: Send }) {
   // 瀏覽器規定使用者碰過頁面才能出聲，所以玩具等第一次點擊或按鍵才掉下來。開靜音就不用等
   const [opened] = useState(() => isMuted() || canPlay()) // 一進來就能出聲，不用出現玩具箱
+  const [toys] = useState(randomToys)
   const [poured, setPoured] = useState(opened)
   useEffect(() => {
     if (poured) return
@@ -43,7 +51,7 @@ export default function Home({ code, send }: { code: string; send: Send }) {
           <LetterBlock text={text} size={1.6} position={[0, 0, 0]} color={PALETTE[i]} turn={[0.06, -0.04, 0.03, -0.07][i]} />
         </DropIn>
       ))}
-      <ToyPile toys={poured ? PARADE : []} />
+      <ToyPile toys={poured ? toys : []} />
       {!opened && <ShakingBox position={place(0, -1.6)} gone={poured} />}
       <Button id="create" text="開新房間" x={-4.3} y={-3.2} w={4.4} h={1} size={0.52} color={COLORS.red} textColor={COLORS.white} onPress={() => send({ type: 'create' })} />
       <group onClick={() => document.getElementById('code')?.focus()}>
