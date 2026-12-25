@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { COLORS } from '../constants/theme.ts'
+import Loading from './components/Loading.tsx'
 import { Sign } from './components/Sign.tsx'
 import World from './components/World.tsx'
 import { useGame } from './hooks/useGame.ts'
@@ -14,7 +15,7 @@ export default function App() {
   const [code, setCode] = useState('')
   const leave = () => send({ type: 'leave' })
 
-  let screen = null // undefined：還在連線
+  let screen = <Loading /> // state 是 undefined：還在連線
   let status = '' // 給報讀軟體聽的目前狀況
   if (state === null) {
     screen = <Home code={code} send={send} />
@@ -42,7 +43,7 @@ export default function App() {
       )}
       <div id="keys" />
       <World>
-        {screen}
+        <Suspense fallback={<Loading />}>{screen}</Suspense>
         {toast && <Sign text={toast} position={place(0, 0.4, 7)} w={toast.length * 0.46 + 0.8} size={0.42} color={COLORS.yellow} />}
       </World>
       <p id="turn">請把手機轉成橫的</p>
