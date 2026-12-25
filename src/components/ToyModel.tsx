@@ -11,7 +11,7 @@ function crescent() {
 }
 
 // 所有玩具共用這幾個形狀，寬高都是 1，再用 scale 調整
-const GEOMETRY: Record<Geo, BufferGeometry> = {
+export const GEOMETRY: Record<Geo, BufferGeometry> = {
   ball: new SphereGeometry(0.5, 32, 24),
   box: new RoundedBoxGeometry(1, 1, 1, 4, 0.1),
   cyl: new CylinderGeometry(0.5, 0.5, 1, 32),

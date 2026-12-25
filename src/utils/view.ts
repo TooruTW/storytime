@@ -14,10 +14,12 @@ export const FACE_CAMERA = Math.PI / 2 - PITCH // 平躺的東西轉這個角度
 // 畫面座標 → 地板上的 3D 位置。height 是離地高度，抬高後在畫面上仍落在 (x, y)
 export const place = (x: number, y: number, height = 0): Vec3 => [x, height, (height * RISE - y) / DEPTH]
 
-// 東西要從多高掉下來，起點才會在螢幕外。視窗比 16:9 高時看得到更上面，所以要照實際視窗算
-export function aboveScreen(object: Object3D, { camera, size }: RootState): number {
+type Screen = Pick<RootState, 'camera' | 'size'>
+// 東西要從多高掉下來，起點才會在螢幕外。y 是落點的畫面座標。
+// 視窗比 16:9 高時看得到更上面，所以要照實際視窗算
+export const dropHeight = (y: number, { camera, size }: Screen) => Math.max(8, (size.height / camera.zoom / 2 - y + 1) / RISE)
+
+export function aboveScreen(object: Object3D, screen: Screen): number {
   const p = object.getWorldPosition(new Vector3())
-  const top = size.height / camera.zoom / 2
-  const y = p.y * RISE - p.z * DEPTH
-  return Math.max(8, (top - y + 1) / RISE)
+  return dropHeight(p.y * RISE - p.z * DEPTH, screen)
 }

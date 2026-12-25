@@ -1,11 +1,13 @@
+import { lazy, Suspense } from 'react'
 import { COLORS } from '../../constants/theme.ts'
 import Button from '../components/Button.tsx'
 import Corner from '../components/Corner.tsx'
 import Label from '../components/Label.tsx'
 import { DropIn, LetterBlock } from '../components/Sign.tsx'
-import Toy from '../components/Toy.tsx'
 import type { Send } from '../hooks/useGame.ts'
 import { place } from '../utils/view.ts'
+
+const ToyPile = lazy(() => import('../components/ToyPile.tsx')) // 物理引擎很大，載入期間先顯示其他東西
 
 const TITLE = [...'玩具劇場']
 const PALETTE = [COLORS.red, COLORS.yellow, COLORS.blue, COLORS.green]
@@ -21,10 +23,9 @@ export default function Home({ code, send }: { code: string; send: Send }) {
           <LetterBlock text={text} size={1.6} position={[0, 0, 0]} color={PALETTE[i]} turn={[0.06, -0.04, 0.03, -0.07][i]} />
         </DropIn>
       ))}
-      {PARADE.map((t, i) => {
-        const [x, , z] = place(-5.1 + i * 1.7, -0.35)
-        return <Toy key={t} t={t} x={x} z={z} delay={0.5 + i * 0.08} turn={(3 - i) * 8} />
-      })}
+      <Suspense>
+        <ToyPile toys={PARADE} />
+      </Suspense>
       <Label flat text="一個人用玩具演，不能說話。另一個人猜他在演什麼。" size={0.3} position={place(0, -1.75)} />
       <Button id="create" text="開新房間" x={-4.3} y={-3.2} w={4.4} h={1} size={0.52} color={COLORS.red} textColor={COLORS.white} onPress={() => send({ type: 'create' })} />
       <Label flat text="輸入朋友的房號" size={0.24} position={place(1.45, -2.32)} />
