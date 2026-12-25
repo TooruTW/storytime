@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import type { Group } from 'three'
 import { COLORS } from '../../constants/theme.ts'
 import type { Vec3 } from '../../constants/models.ts'
+import { aboveScreen } from '../utils/view.ts'
 import Block from './Block.tsx'
 import Label from './Label.tsx'
 
@@ -16,11 +17,16 @@ interface DropProps {
 // 出現時從上面掉下來，落地彈一下
 export function DropIn({ position: [x, y, z], delay = 0, children }: DropProps) {
   const ref = useRef<Group>(null)
-  const move = useRef({ height: 7, speed: 0, wait: delay })
-  useFrame((_, dt) => {
+  const move = useRef({ height: 0, speed: 0, wait: delay, started: false })
+  useFrame((three, dt) => {
     const m = move.current
     const step = Math.min(dt, 0.033)
     if ((m.wait -= step) > 0) return
+    if (!m.started) {
+      m.started = true
+      m.height = aboveScreen(ref.current!, three)
+      ref.current!.visible = true
+    }
     m.speed -= 38 * step
     m.height += m.speed * step
     if (m.height < 0) {
@@ -29,7 +35,7 @@ export function DropIn({ position: [x, y, z], delay = 0, children }: DropProps) 
     }
     ref.current!.position.y = y + m.height
   })
-  return <group ref={ref} position={[x, y + 7, z]}>{children}</group>
+  return <group ref={ref} position={[x, y, z]} visible={false}>{children}</group>
 }
 
 // 立著的木牌

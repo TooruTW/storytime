@@ -4,6 +4,7 @@ import { MathUtils, type Group } from 'three'
 import { TOYS } from '../../constants/toys.ts'
 import { COLORS } from '../../constants/theme.ts'
 import { play } from '../utils/sound.ts'
+import { aboveScreen } from '../utils/view.ts'
 import Label from './Label.tsx'
 import ToyModel from './ToyModel.tsx'
 
@@ -31,14 +32,19 @@ export default function Toy({ t, x, z, scale = 1, turn = 0, lying, tilt = 0, loo
   const body = useRef<Group>(null)
   const model = useRef<Group>(null)
   const looking = useRef(0) // 已經看了多久，每次拿起來都從正面開始
-  const move = useRef({ y: 6, speed: 0, wait: delay, landed: false })
+  const move = useRef({ y: 0, speed: 0, wait: delay, started: false, landed: false })
 
-  useFrame(({ clock }, frame) => {
+  useFrame((three, frame) => {
     const dt = Math.min(frame, 0.033)
     const m = move.current
     const g = root.current!
     const b = body.current!
     if ((m.wait -= dt) > 0) return
+    if (!m.started) {
+      m.started = true
+      m.y = aboveScreen(g, three)
+      b.visible = true
+    }
 
     const oldX = g.position.x
     const oldZ = g.position.z
@@ -46,7 +52,7 @@ export default function Toy({ t, x, z, scale = 1, turn = 0, lying, tilt = 0, loo
     g.position.z = MathUtils.damp(oldZ, z, 24, dt)
 
     // 高度用彈簧，拿起和放下都有彈性
-    const goal = lift + (hop ? Math.abs(Math.sin(clock.elapsedTime * 6 + t)) * 0.45 : 0)
+    const goal = lift + (hop ? Math.abs(Math.sin(three.clock.elapsedTime * 6 + t)) * 0.45 : 0)
     m.speed += ((goal - m.y) * 260 - m.speed * 17) * dt
     m.y += m.speed * dt
     if (m.y < 0) {
@@ -71,7 +77,7 @@ export default function Toy({ t, x, z, scale = 1, turn = 0, lying, tilt = 0, loo
 
   return (
     <group ref={root} position={[x, 0, z]}>
-      <group ref={body} position-y={6} rotation-order="YXZ" scale={scale}>
+      <group ref={body} visible={false} rotation-order="YXZ" scale={scale}>
         <group ref={model}>
           <ToyModel t={t} />
         </group>
