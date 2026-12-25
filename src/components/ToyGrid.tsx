@@ -50,7 +50,7 @@ export function PickToys({ state, send }: { state: PlayingState; send: Send }) {
       <group position={TABLE}>
         {TOYS.map((_, t) => <GridToy key={t} t={t} chosen={draft.includes(t)} disabled={full && !draft.includes(t)} onPress={() => toggle(t)} />)}
       </group>
-      <Button id="pickDone" text={full ? '開演！' : `選 5 個玩具（${draft.length} / 5）`} x={-2.4} y={-3.75} w={5} size={0.4} color={COLORS.red} textColor={COLORS.white} disabled={!full} onPress={() => send({ type: 'pick', toys: draft, done: true })} />
+      <Button id="pickDone" text={full ? '開演！' : `${draft.length} / 5`} label={full ? '開演' : `選 5 個玩具，已選 ${draft.length} 個`} x={-2.4} y={-3.75} w={5} size={0.4} color={COLORS.red} textColor={COLORS.white} disabled={!full} onPress={() => send({ type: 'pick', toys: draft, done: true })} />
     </>
   )
 }
@@ -74,7 +74,7 @@ export function SwapToys({ state, send }: { state: PlayingState; send: Send }) {
           return <GridToy key={t} t={t} chosen={out === null ? mine : onTable[out] === t} disabled={out === null && !mine} onPress={() => press(t)} />
         })}
       </group>
-      <Button id="keep" text="不換了，繼續演" x={-2.4} y={-3.75} w={5} size={0.4} onPress={() => send({ type: 'swap', cancel: true })} />
+      <Button id="keep" text="不換" x={-2.4} y={-3.75} w={5} size={0.4} onPress={() => send({ type: 'swap', cancel: true })} />
     </>
   )
 }

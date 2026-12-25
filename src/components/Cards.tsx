@@ -105,7 +105,7 @@ export default function Cards({ state, remain, send }: { state: PlayingState; re
         />
       ))}
       {!teller && (
-        <Button id="guess" text={selected === null ? '先選一張卡' : '就是這張！'} x={5.55} y={-3.75} w={4} size={0.4} color={COLORS.red} textColor={COLORS.white} disabled={!acting || selected === null} onPress={() => selected !== null && send({ type: 'guess', id: selected })} />
+        <Button id="guess" text="就是這張！" label={selected === null ? '先選一張卡' : '就是這張'} x={5.55} y={-3.75} w={4} size={0.4} color={COLORS.red} textColor={COLORS.white} disabled={!acting || selected === null} onPress={() => selected !== null && send({ type: 'guess', id: selected })} />
       )}
     </>
   )

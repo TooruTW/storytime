@@ -14,6 +14,7 @@ interface Props {
   id?: string
   text: string
   note?: string // 第二行小字
+  noteSize?: number
   label?: string // 報讀軟體唸的名稱，按鈕上的字太短時才需要
   x: number
   y: number
@@ -29,7 +30,7 @@ interface Props {
 }
 
 // 壓得下去的積木按鈕
-export default function Button({ id, text, note, label, x, y, w, h = 0.8, color = COLORS.white, textColor = COLORS.ink, size = 0.32, disabled, pressed, onPress, children }: Props) {
+export default function Button({ id, text, note, label, x, y, w, h = 0.8, color = COLORS.white, textColor = COLORS.ink, size = 0.32, noteSize = size * 0.62, disabled, pressed, onPress, children }: Props) {
   const cap = useRef<Group>(null)
   const [hover, setHover] = useState(false)
   const [down, setDown] = useState(false)
@@ -65,8 +66,8 @@ export default function Button({ id, text, note, label, x, y, w, h = 0.8, color 
       <Block size={[w + 0.14, 0.16, d + 0.14]} position-y={0.08} color={focused ? COLORS.blue : COLORS.ink} />
       <group ref={cap} position-y={HEIGHT / 2}>
         <Block size={[w, HEIGHT, d]} color={disabled ? COLORS.grey : pressed ? COLORS.yellow : color} />
-        <Label flat text={text} size={size} color={disabled ? '#7d8194' : pressed ? COLORS.ink : textColor} position={[0, HEIGHT / 2 + 0.01, front - (note ? 0.17 / DEPTH : 0)]} />
-        {note && <Label flat text={note} size={size * 0.62} color={disabled ? '#7d8194' : pressed ? COLORS.ink : textColor} position={[0, HEIGHT / 2 + 0.01, front + 0.2 / DEPTH]} />}
+        <Label flat text={text} size={size} color={disabled ? '#7d8194' : pressed ? COLORS.ink : textColor} position={[0, HEIGHT / 2 + 0.01, front - (note ? (size * 0.4) / DEPTH : 0)]} />
+        {note && <Label flat text={note} size={noteSize} color={disabled ? '#7d8194' : pressed ? COLORS.ink : textColor} position={[0, HEIGHT / 2 + 0.01, front + (size * 0.4 + noteSize * 0.35) / DEPTH]} />}
         <group position={[0, HEIGHT / 2, -d * 0.16]}>{children}</group>
       </group>
     </group>

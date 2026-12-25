@@ -2,7 +2,7 @@ import { lazy, useEffect, useState, type ComponentType } from 'react'
 import { COLORS } from '../../constants/theme.ts'
 import Button from '../components/Button.tsx'
 import Corner from '../components/Corner.tsx'
-import Label from '../components/Label.tsx'
+import ShakingBox from '../components/ShakingBox.tsx'
 import { DropIn, LetterBlock } from '../components/Sign.tsx'
 import type { Send } from '../hooks/useGame.ts'
 import { canPlay, isMuted, play } from '../utils/sound.ts'
@@ -19,7 +19,8 @@ const PARADE = [2, 9, 0, 26, 3, 11, 5] // 騎士、龍、公主、城堡、巫�
 // 房號用看不見的 <input> 打字（在 App.tsx），這裡只負責把數字畫成積木
 export default function Home({ code, send }: { code: string; send: Send }) {
   // 瀏覽器規定使用者碰過頁面才能出聲，所以玩具等第一次點擊或按鍵才掉下來。開靜音就不用等
-  const [poured, setPoured] = useState(() => isMuted() || canPlay())
+  const [opened] = useState(() => isMuted() || canPlay()) // 一進來就能出聲，不用出現玩具箱
+  const [poured, setPoured] = useState(opened)
   useEffect(() => {
     if (poured) return
     const pour = () => {
@@ -43,10 +44,8 @@ export default function Home({ code, send }: { code: string; send: Send }) {
         </DropIn>
       ))}
       <ToyPile toys={poured ? PARADE : []} />
-      {!poured && <Label flat text="點一下，把玩具倒出來" size={0.42} position={place(0, -0.3)} />}
-      <Label flat text="一個人用玩具演，不能說話。另一個人猜他在演什麼。" size={0.3} position={place(0, -1.75)} />
+      {!opened && <ShakingBox position={place(0, -1.6)} gone={poured} />}
       <Button id="create" text="開新房間" x={-4.3} y={-3.2} w={4.4} h={1} size={0.52} color={COLORS.red} textColor={COLORS.white} onPress={() => send({ type: 'create' })} />
-      <Label flat text="輸入朋友的房號" size={0.24} position={place(1.45, -2.32)} />
       <group onClick={() => document.getElementById('code')?.focus()}>
         {[0, 1, 2, 3].map((i) => (
           <LetterBlock key={i} text={code[i] ?? ''} size={0.86} position={place(i * 0.96, -3.6)} color={i === code.length ? COLORS.yellow : COLORS.blue} />

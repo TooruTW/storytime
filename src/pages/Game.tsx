@@ -1,6 +1,4 @@
-import { useFrame } from '@react-three/fiber'
-import { useEffect, useRef, useState } from 'react'
-import type { Group } from 'three'
+import { useEffect, useState } from 'react'
 import type { ToolName } from '../../types.ts'
 import { COLORS } from '../../constants/theme.ts'
 import Block from '../components/Block.tsx'
@@ -9,7 +7,7 @@ import Cards from '../components/Cards.tsx'
 import Clock from '../components/Clock.tsx'
 import Confetti from '../components/Confetti.tsx'
 import Corner from '../components/Corner.tsx'
-import Label from '../components/Label.tsx'
+import ShakingBox from '../components/ShakingBox.tsx'
 import { Sign } from '../components/Sign.tsx'
 import Stage, { type Mode } from '../components/Stage.tsx'
 import { PickToys, SwapToys } from '../components/ToyGrid.tsx'
@@ -18,7 +16,6 @@ import { play } from '../utils/sound.ts'
 import { TABLE } from '../utils/table.ts'
 import { place } from '../utils/view.ts'
 
-const LEVELS = ['具體情境', '轉個彎', '抽象概念']
 const MODES: [Mode, string][] = [['move', '拿玩具'], ['line', '直線'], ['arrow', '箭頭'], ['rect', '方塊'], ['circle', '圓形'], ['erase', '擦掉']]
 // 排成鍵盤方向鍵的樣子。r 的意思見 constants/toys.ts 的 FACING
 const FACES = [
@@ -27,37 +24,17 @@ const FACES = [
   { id: 'down', text: '下', r: 0, x: 3.6, y: -4.1 },
   { id: 'right', text: '右', r: 90, x: 4.65, y: -4.1 },
 ]
-const TOOLS: [ToolName, string, string][] = [['hint', '提示', '劃掉 2 張錯的'], ['time', '加時', '多 30 秒'], ['swap', '換玩具', '說書人可換 1 個']]
+const TOOLS: [ToolName, string, string][] = [['hint', '提示', '劃掉 2 張錯的'], ['time', '+30 秒', '加時'], ['swap', '換玩具', '說書人可換 1 個']]
 
 export const remaining = ({ cards }: PlayingState) => cards.filter((c) => c.state === 'in').length
 
+// 給報讀軟體聽的說明。畫面上只留答案和結果，見 Game 裡的 Sign
 export function headline({ phase, role, cards, answer, history, swapping }: PlayingState) {
   const text = answer === null ? '' : cards[answer].text // 猜的人在公布前沒有 answer
   if (phase === 'reveal') return history.at(-1)?.ok ? '猜對了！' : '可惜，沒猜中'
   if (role === 'teller') return swapping ? '換掉一個玩具' : text
   if (phase === 'pick') return '說書人正在翻玩具箱'
   return swapping ? '等他換玩具，可以繼續猜' : '他在演哪一張？'
-}
-
-// 等說書人選玩具時，桌上那個動來動去的箱子
-function ShakingBox() {
-  const ref = useRef<Group>(null)
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime
-    const burst = Math.max(0, Math.sin(t * 2.2))
-    ref.current!.rotation.z = Math.sin(t * 26) * 0.05 * burst
-    ref.current!.position.y = Math.abs(Math.sin(t * 13)) * 0.16 * burst
-  })
-  return (
-    <group position={TABLE}>
-      <group ref={ref}>
-        <Block size={[3.4, 1.7, 2.2]} position-y={0.85} color={COLORS.wood} />
-        <Block size={[3.7, 0.4, 2.5]} position-y={1.85} color={COLORS.red} />
-        <Block size={[0.6, 0.6, 0.16]} position={[0, 1.55, 1.22]} color={COLORS.yellow} />
-        <Label text="玩具箱" size={0.52} position={[0, 0.72, 1.12]} />
-      </group>
-    </group>
-  )
 }
 
 export default function Game({ state, send, moveToy, leave }: { state: PlayingState; send: Send; moveToy: MoveToy; leave: () => void }) {
@@ -78,16 +55,17 @@ export default function Game({ state, send, moveToy, leave }: { state: PlayingSt
     if (phase === 'reveal') play(won ? 'right' : 'wrong')
   }, [phase, won])
 
-  const note = `第 ${state.q} 題・${LEVELS[state.q - 1]}${teller && !state.swapping && phase !== 'reveal' ? `・${phase === 'pick' ? '挑玩具來演這張' : '不說話，演出來'}` : ''}`
+  const quiet = !teller && phase !== 'reveal' // 猜的人看桌上就知道在做什麼，木牌只寫第幾題
+  const title = `第 ${state.q} 題`
   return (
     <>
       <Corner leave={leave} confirm />
-      <Sign text={headline(state)} note={note} position={place(-3.1, 3.05)} w={7.4} h={1.25} />
+      <Sign text={quiet ? title : swapping ? '換玩具' : headline(state)} note={quiet ? undefined : title} position={place(-3.1, 3.05)} w={7.4} h={1.25} />
       <Clock endsAt={state.endsAt} position={place(1.9, 3)} />
       <Block size={[10.9, 0.3, 6.9]} position={[TABLE[0], 0.15, TABLE[2]]} color={COLORS.table} />
 
       {phase === 'pick' && teller && <PickToys state={state} send={send} />}
-      {phase === 'pick' && !teller && <ShakingBox />}
+      {phase === 'pick' && !teller && <ShakingBox position={TABLE} />}
       {swapping && <SwapToys state={state} send={send} />}
       {phase !== 'pick' && !swapping && <Stage state={state} mode={mode} active={active} setActive={setActive} moveToy={moveToy} send={send} />}
       {won && <Confetti />}
@@ -100,7 +78,6 @@ export default function Game({ state, send, moveToy, leave }: { state: PlayingSt
             <Button key={name} id={`mode-${name}`} text={label} x={-7.2 + i * 1.26} y={-3.75} w={1.1} size={0.27} pressed={mode === name} onPress={() => setMode(name)} />
           ))}
           <Button id="clear" text="全擦" x={0.36} y={-3.75} w={1.1} size={0.27} onPress={() => send({ type: 'erase', id: 'all' })} />
-          <Label flat text="面對" size={0.26} position={place(2.55, -3.25)} />
           {FACES.map(({ id, text, r, x, y }) => (
             <Button key={id} id={`face-${id}`} text={text} label={`面對${text}`} x={x} y={y} w={0.95} h={0.5} size={0.3} pressed={(toy.r + 360) % 360 === r} onPress={() => moveToy(active, { r })} />
           ))}
@@ -113,7 +90,7 @@ export default function Game({ state, send, moveToy, leave }: { state: PlayingSt
             key={name}
             id={`tool-${name}`}
             text={label}
-            note={state.tools[name] ? desc : '用過了'}
+            label={`${label}，${state.tools[name] ? desc : '用過了'}`}
             x={-6 + i * 2.7}
             y={-3.75}
             w={2.4}

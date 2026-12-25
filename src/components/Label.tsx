@@ -38,7 +38,7 @@ export default function Label({ text, size = 0.36, color = COLORS.ink, wrap = 99
     ctx.lineJoin = 'round'
     lines.forEach((l, i) => {
       ctx.fillText(l, canvas.width / 2, (i + 0.54) * PX * LINE)
-      ctx.strokeText(l, canvas.width / 2, (i + 0.54) * PX * LINE)
+      if (!/\p{Extended_Pictographic}/u.test(l)) ctx.strokeText(l, canvas.width / 2, (i + 0.54) * PX * LINE) // 表情符號描邊會髒掉
     })
     if (strike) {
       ctx.strokeStyle = COLORS.red
