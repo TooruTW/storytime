@@ -14,6 +14,7 @@ interface Props {
   scale?: number
   turn?: number // 度
   lying?: boolean
+  tilt?: number // 頭頂往後倒幾度，臉會仰起來對著鏡頭
   lift?: number // 離桌面多高
   ring?: boolean
   hop?: boolean // 開心地跳
@@ -22,7 +23,7 @@ interface Props {
 }
 
 // 會動的玩具：從天上掉下來、被拿起來、移動時身體會往反方向晃，像布偶一樣
-export default function Toy({ t, x, z, scale = 1, turn = 0, lying, lift = 0, ring, hop, delay = 0, children }: Props) {
+export default function Toy({ t, x, z, scale = 1, turn = 0, lying, tilt = 0, lift = 0, ring, hop, delay = 0, children }: Props) {
   const root = useRef<Group>(null)
   const body = useRef<Group>(null)
   const move = useRef({ y: 6, speed: 0, wait: delay, landed: false })
@@ -53,7 +54,7 @@ export default function Toy({ t, x, z, scale = 1, turn = 0, lying, lift = 0, rin
 
     const sway = (v: number) => MathUtils.clamp(v * 0.07, -0.5, 0.5)
     b.rotation.z = MathUtils.damp(b.rotation.z, sway((g.position.x - oldX) / dt), 12, dt)
-    b.rotation.x = MathUtils.damp(b.rotation.x, (lying ? -Math.PI / 2 : 0) - sway((g.position.z - oldZ) / dt), 12, dt)
+    b.rotation.x = MathUtils.damp(b.rotation.x, (lying ? -Math.PI / 2 : -MathUtils.degToRad(tilt)) - sway((g.position.z - oldZ) / dt), 12, dt)
     // 走最短的方向轉過去，不會從 350 度倒轉回 0 度
     const angle = MathUtils.degToRad(turn) - b.rotation.y
     b.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * (1 - Math.exp(-14 * dt))
