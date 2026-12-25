@@ -1,4 +1,4 @@
-import { CapsuleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, MeshStandardMaterial, OctahedronGeometry, Shape, SphereGeometry, TorusGeometry, type BufferGeometry } from 'three'
+import { CapsuleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, MathUtils, MeshStandardMaterial, OctahedronGeometry, PlaneGeometry, Shape, SphereGeometry, TorusGeometry, type BufferGeometry } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { MODELS, type Geo } from '../../constants/models.ts'
 import { TOYS } from '../../constants/toys.ts'
@@ -8,6 +8,19 @@ function crescent() {
   shape.absarc(0, 0, 0.5, 0.9, -0.9 + Math.PI * 2, false)
   shape.absarc(0.28, 0, 0.392, -1.49, 1.49, true)
   return new ExtrudeGeometry(shape, { depth: 0.1, bevelSize: 0.03, bevelThickness: 0.05, bevelSegments: 4, curveSegments: 32 }).translate(0, 0, -0.05)
+}
+
+// 貼在球面上的圖案。t 從左到右是 -1 到 1，回傳 [左右轉幾度, 下緣抬高幾度, 上緣抬高幾度]
+function decal(edge: (t: number) => [number, number, number]) {
+  const plane = new PlaneGeometry(2, 1, 40, 8)
+  const p = plane.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const [yaw, low, high] = edge(p.getX(i)).map(MathUtils.degToRad)
+    const up = MathUtils.lerp(low, high, p.getY(i) + 0.5)
+    p.setXYZ(i, 0.5 * Math.sin(yaw) * Math.cos(up), 0.5 * Math.sin(up), 0.5 * Math.cos(yaw) * Math.cos(up))
+  }
+  plane.computeVertexNormals()
+  return plane
 }
 
 // 所有玩具共用這幾個形狀，寬高都是 1，再用 scale 調整
@@ -21,6 +34,10 @@ export const GEOMETRY: Record<Geo, BufferGeometry> = {
   dome: new SphereGeometry(0.5, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
   gem: new OctahedronGeometry(0.5),
   moon: crescent(),
+  spot: new SphereGeometry(0.5, 32, 8, 0, Math.PI * 2, 0, MathUtils.degToRad(17)),
+  grin: decal((t) => [t * 40, -22 + 36 * t * t, -4 + 18 * t * t]),
+  // 右眼：下緣是圓弧，上緣往中間斜下去
+  glare: decal((t) => [22 + t * 14, 27 + 7 * t - 9 * Math.sqrt(1 - t * t), 27 + 7 * t]),
 }
 const materials = new Map<string, MeshStandardMaterial>()
 function material(color: string) {

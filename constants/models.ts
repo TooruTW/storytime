@@ -1,6 +1,6 @@
 // 玩具的 3D 模型，用基本形狀疊出來的木頭玩具。
 // 每個零件：[形狀, 顏色, 位置, 大小, 旋轉（弧度）]。地面是 y = 0，正面朝 +z，大約 1.4 高。
-export type Geo = 'ball' | 'box' | 'cyl' | 'bell' | 'cone' | 'ring' | 'dome' | 'gem' | 'moon'
+export type Geo = 'ball' | 'box' | 'cyl' | 'bell' | 'cone' | 'ring' | 'dome' | 'gem' | 'moon' | 'spot' | 'grin' | 'glare'
 export type Vec3 = [number, number, number]
 export type Part = [Geo, string, Vec3, Vec3 | number, Vec3?]
 
@@ -19,6 +19,14 @@ const both = ([geo, color, [x, y, z], ...rest]: Part): Part[] => [
   [geo, color, [x, y, z], ...rest],
   [geo, color, [x, y, -z], ...rest],
 ]
+// 足球的 12 個黑點：正二十面體的 12 個頂點，平均分布在整顆球上
+const SPOTS = [1, -1].flatMap((side): Vec3[] => [
+  [0, 0, side],
+  ...[0, 72, 144, 216, 288].map((deg): Vec3 => {
+    const a = (deg * Math.PI) / 180
+    return [(2 * Math.sin(a)) / Math.sqrt(5), (2 * side * Math.cos(a)) / Math.sqrt(5), side / Math.sqrt(5)]
+  }),
+])
 // 人物共用的木頭人偶身體
 const peg = (robe: string, skin = SKIN): Part[] => [
   ['bell', robe, [0, 0.4, 0], [0.8, 0.8, 0.7]],
@@ -223,7 +231,10 @@ export const MODELS: Record<string, Part[]> = {
   ],
   炸彈: [
     ['ball', '#30334a', [0, 0.48, 0], 0.96],
-    ['ball', '#ffffff', [-0.18, 0.68, 0.34], [0.2, 0.13, 0.08], [0, 0, 0.6]],
+    // 邪惡笑臉，貼在球面上，所以位置和大小跟球一樣
+    ['grin', '#ffffff', [0, 0.48, 0], 0.97],
+    ['glare', '#ffffff', [0, 0.48, 0], 0.97],
+    ['glare', '#ffffff', [0, 0.48, 0], [-0.97, 0.97, 0.97]],
     ['cyl', '#565a78', [0.2, 0.92, 0], [0.26, 0.18, 0.26], [0, 0, -0.4]],
     ['cyl', CREAM, [0.32, 1.12, 0], [0.06, 0.32, 0.06], [0, 0, -0.5]],
     ['gem', '#ff9a2e', [0.42, 1.31, 0], 0.27],
@@ -254,9 +265,7 @@ export const MODELS: Record<string, Part[]> = {
   ],
   足球: [
     ['ball', '#eef0f4', [0, 0.5, 0], 1],
-    ...([[0, 0.24, 0.93], [0.62, 0.62, 0.45], [-0.62, 0.62, 0.45], [0, 1, 0.05], [0.8, -0.25, 0.5], [-0.8, -0.25, 0.5], [0, -0.6, 0.78]] as Vec3[]).map(
-      ([x, y, z]): Part => ['ball', INK, [x * 0.37, 0.5 + y * 0.37, z * 0.37], 0.3],
-    ),
+    ...SPOTS.map(([x, y, z]): Part => ['spot', INK, [0, 0.5, 0], 1.01, [Math.atan2(z, y), 0, -Math.asin(x)]]),
   ],
   氣球: [
     ['ball', RED, [0, 1.2, 0], [0.74, 0.86, 0.74]],
