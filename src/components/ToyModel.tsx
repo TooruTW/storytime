@@ -36,8 +36,11 @@ export const GEOMETRY: Record<Geo, BufferGeometry> = {
   moon: crescent(),
   spot: new SphereGeometry(0.5, 32, 8, 0, Math.PI * 2, 0, MathUtils.degToRad(17)),
   grin: decal((t) => [t * 40, -22 + 36 * t * t, -4 + 18 * t * t]),
-  // 右眼：下緣是圓弧，上緣往中間斜下去
-  glare: decal((t) => [22 + t * 14, 27 + 7 * t - 9 * Math.sqrt(1 - t * t), 27 + 7 * t]),
+  // 右眼：圓眼睛，上面往中間斜切掉一塊
+  glare: decal((t) => {
+    const half = 12 * Math.sqrt(1 - t * t)
+    return [20 + t * 12, 27 - half, 27 + Math.max(-half, Math.min(half, 4 + 6 * t))]
+  }),
 }
 const materials = new Map<string, MeshStandardMaterial>()
 function material(color: string) {
@@ -55,7 +58,7 @@ export default function ToyModel({ t }: { t: number }) {
       {MODELS[TOYS[t]].map(([geo, color, position, scale, rotation], i) => (
         <mesh key={i} geometry={GEOMETRY[geo]} material={material(color)} position={position} scale={scale} rotation={rotation} castShadow receiveShadow raycast={() => null} />
       ))}
-      {/* 看不見的外殼，細小的玩具（鑰匙、氣球）才好抓 */}
+      {/* 看不見的外殼，細小的玩具（戒指、氣球）才好抓 */}
       <mesh geometry={HITBOX}>
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
