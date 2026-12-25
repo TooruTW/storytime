@@ -2,8 +2,13 @@
   "name": "storytime",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@11.5.2",
+  "engines": {
+    "node": ">=24.0.0 <25.0.0"
+  },
   "scripts": {
     "dev": "node server/index.ts --dev",
+    "build": "vite build",
     "start": "vite build && node server/index.ts",
     "test": "tsc && node --test"
   },

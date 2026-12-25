@@ -44,9 +44,12 @@ if (process.argv.includes('--dev')) {
 
 const http = createServer((req, res) => {
   if (vite) return vite.middlewares(req, res)
-  const file = files.get(req.url!.split('?')[0])
+  const url = req.url!.split('?')[0]
+  const file = files.get(url)
   if (!file) return res.writeHead(404).end('Not found')
-  res.writeHead(200, { 'content-type': `${file.type}; charset=utf-8`, 'cache-control': 'no-cache' }).end(file.body)
+  // /assets/ 的檔名帶有內容代碼，內容變了檔名就會變，可以放心讓瀏覽器一直存著
+  const cache = url.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache'
+  res.writeHead(200, { 'content-type': `${file.type}; charset=utf-8`, 'cache-control': cache }).end(file.body)
 })
 
 // ponytail: 房間只存在記憶體，伺服器重開就消失；要保留戰績時再接資料庫。
