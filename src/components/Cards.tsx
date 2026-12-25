@@ -18,27 +18,25 @@ const spot = (i: number) => ({ x: 4.5 + (i % 2) * 2.12, y: 2.2 - Math.floor(i / 
 interface CardProps {
   card: Card
   answer: boolean // 說書人看得到，或已經公布
-  covered: boolean
-  teller: boolean
+  crossed: boolean
   revealed: boolean
   selected: boolean
   disabled: boolean
   onPress: () => void
 }
 
-function CardMesh({ card, answer, covered, teller, revealed, selected, disabled, onPress }: CardProps) {
+function CardMesh({ card, answer, crossed, revealed, selected, disabled, onPress }: CardProps) {
   const ref = useRef<Group>(null)
   const wait = useRef(card.id * 0.06) // 一張一張發出來
   const [hover, setHover] = useState(false)
   const { x, y } = spot(card.id)
-  const faceDown = covered && !teller
 
   function press() {
     if (disabled) return
     play('pick')
     onPress()
   }
-  const label = faceDown ? '遮住了' : card.text
+  const label = crossed ? `${card.text}，已劃掉` : card.text
   const focused = useProxyButton({ id: `card-${card.id}`, label, x, y, disabled, pressed: selected, onPress: press })
 
   useFrame((_, frame) => {
@@ -52,14 +50,14 @@ function CardMesh({ card, answer, covered, teller, revealed, selected, disabled,
     const speed = card.state === 'wrong' ? 3.5 : 10
     g.position.set(MathUtils.damp(g.position.x, gx, speed, dt), MathUtils.damp(g.position.y, gy, speed, dt), MathUtils.damp(g.position.z, gz, speed, dt))
     g.rotation.x = MathUtils.damp(g.rotation.x, show ? FACE_CAMERA : 0, 8, dt)
-    g.rotation.z = MathUtils.damp(g.rotation.z, card.state === 'wrong' ? -7 : faceDown ? Math.PI : 0, card.state === 'wrong' ? 3 : 9, dt)
+    g.rotation.z = MathUtils.damp(g.rotation.z, card.state === 'wrong' ? -7 : 0, card.state === 'wrong' ? 3 : 9, dt)
     // 平躺時字有拉長，正對鏡頭後要縮回來
     const big = show ? 2.4 : 1
     g.scale.set(MathUtils.damp(g.scale.x, big, 8, dt), 1, MathUtils.damp(g.scale.z, show ? big * DEPTH : 1, 8, dt))
     g.visible = g.position.x < x + 8.5
   })
 
-  const color = answer ? COLORS.yellow : covered ? COLORS.grey : selected ? '#ffe08a' : COLORS.paper
+  const color = answer ? COLORS.yellow : selected ? '#ffe08a' : COLORS.paper
   return (
     <group
       ref={ref}
@@ -70,21 +68,18 @@ function CardMesh({ card, answer, covered, teller, revealed, selected, disabled,
     >
       <Block size={[W, 0.1, D]} color={color} radius={0.05} />
       <Block size={[W + 0.07, 0.09, D + 0.07]} position-y={-0.04} color={selected ? COLORS.blue : COLORS.red} radius={0.04} />
-      <Label flat text={card.text} wrap={6} size={0.28} position={[0, 0.06, 0]} />
-      <group rotation-z={Math.PI}>
-        <Label flat text="？" size={0.5} color={COLORS.white} position={[0, 0.1, 0]} />
-      </group>
+      <Label flat text={card.text} strike={crossed} wrap={6} size={0.28} position={[0, 0.06, 0]} />
     </group>
   )
 }
 
 export default function Cards({ state, remain, send }: { state: PlayingState; remain: number; send: Send }) {
   const [picked, setPicked] = useState<number | null>(null)
-  const { cards, hidden, answer } = state
+  const { cards, crossed, answer } = state
   const teller = state.role === 'teller'
   const acting = state.phase === 'act'
-  const canGuess = (card: Card) => card.state === 'in' && !hidden.includes(card.id)
-  // 選到的卡被刪掉或遮住，就當作沒選
+  const canGuess = (card: Card) => card.state === 'in' && !crossed.includes(card.id)
+  // 選到的卡被刪掉或劃掉，就當作沒選
   const selected = picked !== null && canGuess(cards[picked]) ? picked : null
 
   return (
@@ -102,8 +97,7 @@ export default function Cards({ state, remain, send }: { state: PlayingState; re
           key={card.id}
           card={card}
           answer={card.id === answer}
-          covered={hidden.includes(card.id)}
-          teller={teller}
+          crossed={crossed.includes(card.id)}
           revealed={state.phase === 'reveal'}
           selected={selected === card.id}
           disabled={teller || !acting || !canGuess(card)}

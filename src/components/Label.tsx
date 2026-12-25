@@ -12,12 +12,13 @@ interface Props {
   size?: number // 一個字的寬度
   color?: string
   wrap?: number // 一行最多幾個字
+  strike?: boolean // 用紅筆劃掉
   position?: Vec3
   flat?: boolean // 平躺在桌面或按鈕上；會拉長一點，抵消往下看造成的壓扁
 }
 
 // 把文字畫成貼圖。用系統字型，不用另外下載中文字型檔。
-export default function Label({ text, size = 0.36, color = COLORS.ink, wrap = 99, position, flat }: Props) {
+export default function Label({ text, size = 0.36, color = COLORS.ink, wrap = 99, strike, position, flat }: Props) {
   const { texture, width, height } = useMemo(() => {
     const chars = [...text]
     const count = Math.ceil(chars.length / wrap) || 1
@@ -39,11 +40,26 @@ export default function Label({ text, size = 0.36, color = COLORS.ink, wrap = 99
       ctx.fillText(l, canvas.width / 2, (i + 0.54) * PX * LINE)
       ctx.strokeText(l, canvas.width / 2, (i + 0.54) * PX * LINE)
     })
+    if (strike) {
+      ctx.strokeStyle = COLORS.red
+      ctx.lineWidth = PX * 0.13
+      ctx.lineCap = 'round'
+      lines.forEach((l, i) => {
+        const half = ctx.measureText(l).width / 2
+        const x = canvas.width / 2
+        const y = (i + 0.54) * PX * LINE
+        const wave = PX * (i % 2 ? -0.16 : 0.16) // 微微彎曲，每行方向不同，才像手畫的
+        ctx.beginPath()
+        ctx.moveTo(x - half, y + wave * 0.7)
+        ctx.bezierCurveTo(x - half * 0.3, y - wave * 1.4, x + half * 0.3, y + wave * 1.4, x + half, y - wave * 0.7)
+        ctx.stroke()
+      })
+    }
     const texture = new CanvasTexture(canvas)
     texture.colorSpace = SRGBColorSpace
     texture.anisotropy = 8
     return { texture, width: canvas.width / PX, height: canvas.height / PX }
-  }, [text, color, wrap])
+  }, [text, color, wrap, strike])
   useEffect(() => () => texture.dispose(), [texture])
 
   return (

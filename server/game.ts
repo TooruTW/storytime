@@ -18,7 +18,7 @@ export interface Room<P extends Player = Player> {
   cards: Card[]
   answer: number
   wrong: number
-  hidden: number[]
+  crossed: number[]
   draft: number[]
   toys: Toy[]
   shapes: Shape[]
@@ -50,27 +50,27 @@ export const createRoom = <P extends Player>(code: string): Room<P> => ({
   cards: [],
   answer: 0,
   wrong: 0,
-  hidden: [],
+  crossed: [],
   draft: [],
   toys: [],
   shapes: [],
   nextShape: 1,
   swapping: false,
-  tools: { hide: true, time: true, swap: true },
+  tools: { hint: true, time: true, swap: true },
   history: [],
 })
 
 const live = (room: Room) => room.cards.filter((c) => c.state === 'in')
 const isNumber = (n: unknown): n is number => Number.isFinite(n)
 const isToy = (t: unknown): t is number => isNumber(t) && Number.isInteger(t) && t >= 0 && t < TOYS.length
-const isTool = (name: unknown): name is ToolName => name === 'hide' || name === 'time' || name === 'swap'
+const isTool = (name: unknown): name is ToolName => name === 'hint' || name === 'time' || name === 'swap'
 const toyAt = (room: Room, i: unknown): Toy | undefined => (isNumber(i) ? room.toys[i] : undefined)
 const clamp = (n: number, max: number) => Math.min(max, Math.max(0, n))
 
 function startRound(room: Room, now: number) {
   room.q = 0
   room.history = []
-  room.tools = { hide: true, time: true, swap: true }
+  room.tools = { hint: true, time: true, swap: true }
   nextQuestion(room, now)
 }
 
@@ -81,7 +81,7 @@ function nextQuestion(room: Room, now: number) {
   room.cards = drawCards(room.q as Level, count).map((text, id) => ({ id, text, state: 'in' }))
   room.answer = randomInt(count)
   room.wrong = 0
-  room.hidden = []
+  room.crossed = []
   room.draft = []
   room.toys = []
   room.shapes = []
@@ -156,19 +156,19 @@ const actions: Record<string, (room: Room, m: Incoming, now: number) => void> = 
     room.swapping = false
   },
   'act:listener:guess'(room, m, now) {
-    const card = live(room).find((c) => c.id === m.id && !room.hidden.includes(c.id))
+    const card = live(room).find((c) => c.id === m.id && !room.crossed.includes(c.id))
     if (!card) return
     if (card.id === room.answer) return endQuestion(room, true, now)
     card.state = 'wrong'
     room.wrong++
-    if (room.wrong >= MAX_WRONG || live(room).length - room.hidden.length === 1) endQuestion(room, false, now)
+    if (room.wrong >= MAX_WRONG || live(room).length - room.crossed.length === 1) endQuestion(room, false, now)
   },
   'act:listener:tool'(room, m, now) {
     if (!isTool(m.name) || !room.tools[m.name]) return
-    if (m.name === 'hide') {
-      // 少於 5 張時遮牌反而降低猜中機會，不給用
+    if (m.name === 'hint') {
+      // 少於 5 張時提示反而降低猜中機會，不給用
       if (live(room).length < 5) return
-      room.hidden = shuffle(live(room).filter((c) => c.id !== room.answer)).slice(0, 2).map((c) => c.id)
+      room.crossed = shuffle(live(room).filter((c) => c.id !== room.answer)).slice(0, 2).map((c) => c.id)
     }
     if (m.name === 'time') room.deadline! += 30_000
     if (m.name === 'swap') room.swapping = true
@@ -220,7 +220,7 @@ export function view(room: Room, player: Player, now: number): GameState {
     wrong: room.wrong,
     left: room.deadline && room.deadline - now,
     cards: room.cards,
-    hidden: room.hidden,
+    crossed: room.crossed,
     answer: teller || !['pick', 'act'].includes(room.phase) ? room.answer : null,
     draft: teller ? room.draft : [],
     toys: room.toys,

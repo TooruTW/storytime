@@ -27,7 +27,7 @@ function start(): Game {
 const see = (room: Room, p: Player) => view(room, p, 0) as RoundState
 const left = (room: Room) => room.cards.filter((c) => c.state === 'in')
 const pick = ({ room, t }: Game) => act(room, t, { type: 'pick', toys: [0, 1, 2, 3, 4], done: true }, 0)
-const wrong = ({ room, l }: Game) => act(room, l, { type: 'guess', id: left(room).find((c) => c.id !== room.answer && !room.hidden.includes(c.id))!.id }, 0)
+const wrong = ({ room, l }: Game) => act(room, l, { type: 'guess', id: left(room).find((c) => c.id !== room.answer && !room.crossed.includes(c.id))!.id }, 0)
 const right = ({ room, l }: Game) => act(room, l, { type: 'guess', id: room.answer }, 0)
 const next = ({ room }: Game) => tick(room, room.deadline!)
 
@@ -90,13 +90,13 @@ test('時間到：沒選滿自動補滿，表演超時算錯', () => {
   assert.equal(room.q, 2)
 })
 
-test('道具：遮牌不影響分數，每輪一次', () => {
+test('道具：提示不影響分數，每輪一次', () => {
   const g = start()
   pick(g)
   const tool = (name: ToolName) => act(g.room, g.l, { type: 'tool', name }, 0)
-  tool('hide')
-  assert.equal(g.room.hidden.length, 2)
-  assert.ok(!g.room.hidden.includes(g.room.answer))
+  tool('hint')
+  assert.equal(g.room.crossed.length, 2)
+  assert.ok(!g.room.crossed.includes(g.room.answer))
   const before = g.room.deadline!
   tool('time'); tool('time')
   assert.equal(g.room.deadline, before + 30_000)

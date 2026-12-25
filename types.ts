@@ -2,7 +2,7 @@
 
 export type Role = 'teller' | 'listener'
 export type ShapeKind = 'line' | 'arrow' | 'rect' | 'circle'
-export type ToolName = 'hide' | 'time' | 'swap'
+export type ToolName = 'hint' | 'time' | 'swap'
 
 export interface Card {
   id: number
@@ -53,7 +53,7 @@ export interface RoundState extends BaseState {
   wrong: number
   left: number | null
   cards: Card[]
-  hidden: number[]
+  crossed: number[] // 用「提示」劃掉的錯卡，牌還在場上，只是不能猜
   answer: number | null // 公布前，聽故事的人拿到 null
   draft: number[]
   toys: Toy[]

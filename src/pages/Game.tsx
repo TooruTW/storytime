@@ -27,7 +27,7 @@ const FACES = [
   { id: 'down', text: '下', r: 0, x: 3.6, y: -4.1 },
   { id: 'right', text: '右', r: 90, x: 4.65, y: -4.1 },
 ]
-const TOOLS: [ToolName, string, string][] = [['hide', '遮牌', '遮住 2 張錯的'], ['time', '加時', '多 30 秒'], ['swap', '換玩具', '說書人可換 1 個']]
+const TOOLS: [ToolName, string, string][] = [['hint', '提示', '劃掉 2 張錯的'], ['time', '加時', '多 30 秒'], ['swap', '換玩具', '說書人可換 1 個']]
 
 export const remaining = ({ cards }: PlayingState) => cards.filter((c) => c.state === 'in').length
 
@@ -120,7 +120,7 @@ export default function Game({ state, send, moveToy, leave }: { state: PlayingSt
             h={0.95}
             size={0.34}
             color={COLORS.yellow}
-            disabled={!acting || !state.tools[name] || (name === 'hide' && remain < 5)}
+            disabled={!acting || !state.tools[name] || (name === 'hint' && remain < 5)}
             onPress={() => send({ type: 'tool', name })}
           />
         ))}
