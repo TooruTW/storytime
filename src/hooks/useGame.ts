@@ -57,7 +57,7 @@ export function useGame() {
       const prev = latest.current
       // 桌面以說書人自己的畫面為準，不被路上較舊的狀態拉回去；重連後補送斷線期間的變動
       if (next.phase === 'act' && prev?.phase === 'act' && prev.q === next.q && next.role === 'teller') {
-        next.toys = next.toys.map((toy, i) => ({ ...prev.toys[i], t: toy.t }))
+        next.toys = next.toys.map((toy, i) => (toy.t === prev.toys[i].t ? prev.toys[i] : { ...prev.toys[i], t: toy.t, r: toy.r }))
         if (resync) next.toys.forEach((toy, i) => send(moveMessage(i, toy)))
       }
       resync = false

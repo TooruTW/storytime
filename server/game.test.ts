@@ -106,6 +106,7 @@ test('道具：遮牌不影響分數，每輪一次', () => {
   act(g.room, g.t, { type: 'swap', i: 0, toy: 9 }, 0)
   assert.equal(g.room.swapping, false)
   assert.equal(g.room.toys[0].t, 9)
+  assert.equal(g.room.toys[0].r, 90) // 龍一開始面對右邊
   right(g)
   assert.equal(left(g.room).length, 9)
 })

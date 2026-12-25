@@ -20,6 +20,13 @@ import { place } from '../utils/view.ts'
 
 const LEVELS = ['具體情境', '轉個彎', '抽象概念']
 const MODES: [Mode, string][] = [['move', '拿玩具'], ['line', '直線'], ['arrow', '箭頭'], ['rect', '方塊'], ['circle', '圓形'], ['erase', '擦掉']]
+// 排成鍵盤方向鍵的樣子。r 的意思見 constants/toys.ts 的 FACING
+const FACES = [
+  { id: 'up', text: '上', r: 180, x: 3.6, y: -3.42 },
+  { id: 'left', text: '左', r: 270, x: 2.55, y: -4.1 },
+  { id: 'down', text: '下', r: 0, x: 3.6, y: -4.1 },
+  { id: 'right', text: '右', r: 90, x: 4.65, y: -4.1 },
+]
 const TOOLS: [ToolName, string, string][] = [['hide', '遮牌', '遮住 2 張錯的'], ['time', '加時', '多 30 秒'], ['swap', '換玩具', '說書人可換 1 個']]
 
 export const remaining = ({ cards }: PlayingState) => cards.filter((c) => c.state === 'in').length
@@ -55,7 +62,7 @@ function ShakingBox() {
 
 export default function Game({ state, send, moveToy, leave }: { state: PlayingState; send: Send; moveToy: MoveToy; leave: () => void }) {
   const [mode, setMode] = useState<Mode>('move')
-  const [active, setActive] = useState(0) // 最後碰過的玩具，左轉、右轉、躺下都作用在它身上
+  const [active, setActive] = useState(0) // 最後碰過的玩具，面對的方向和躺下都作用在它身上
   const teller = state.role === 'teller'
   const { phase } = state
   const acting = phase === 'act'
@@ -93,9 +100,11 @@ export default function Game({ state, send, moveToy, leave }: { state: PlayingSt
             <Button key={name} id={`mode-${name}`} text={label} x={-7.2 + i * 1.26} y={-3.75} w={1.1} size={0.27} pressed={mode === name} onPress={() => setMode(name)} />
           ))}
           <Button id="clear" text="全擦" x={0.36} y={-3.75} w={1.1} size={0.27} onPress={() => send({ type: 'erase', id: 'all' })} />
-          <Button id="turn-left" text="左轉" x={2.3} y={-3.75} w={1.1} size={0.27} color={COLORS.yellow} onPress={() => moveToy(active, { r: toy.r - 30 })} />
-          <Button id="turn-right" text="右轉" x={3.56} y={-3.75} w={1.1} size={0.27} color={COLORS.yellow} onPress={() => moveToy(active, { r: toy.r + 30 })} />
-          <Button id="lie" text={toy.f ? '站起來' : '躺下'} x={4.82} y={-3.75} w={1.1} size={0.27} color={COLORS.yellow} onPress={() => moveToy(active, { f: !toy.f })} />
+          <Label flat text="面對" size={0.26} position={place(2.55, -3.25)} />
+          {FACES.map(({ id, text, r, x, y }) => (
+            <Button key={id} id={`face-${id}`} text={text} label={`面對${text}`} x={x} y={y} w={0.95} h={0.5} size={0.3} pressed={(toy.r + 360) % 360 === r} onPress={() => moveToy(active, { r })} />
+          ))}
+          <Button id="lie" text="躺下" x={6.4} y={-3.75} w={1.5} size={0.34} pressed={toy.f} onPress={() => moveToy(active, { f: !toy.f })} />
         </>
       )}
       {!teller &&

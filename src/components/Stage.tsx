@@ -1,7 +1,7 @@
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useRef, useState } from 'react'
 import { Plane, Raycaster, Vector2, Vector3 } from 'three'
-import { TOYS } from '../../constants/toys.ts'
+import { FACING, TOYS } from '../../constants/toys.ts'
 import type { NewShape, ShapeKind, Toy as ToyData } from '../../types.ts'
 import type { MoveToy, PlayingState, Send } from '../hooks/useGame.ts'
 import { useProxyButton } from '../hooks/useProxyButton.ts'
@@ -50,7 +50,7 @@ function Puppet({ toy, i, mine, active, hop, moveToy, setActive, onGrab }: Puppe
         moveToy(i, { r: toy.r + Math.sign(e.deltaY) * 15 })
       }}
     >
-      <Toy t={toy.t} x={x} z={z} turn={toy.r} lying={toy.f} lift={mine || !hop ? (toy.held ? 0.6 : 0) : 0} ring={mine && (active || focused)} hop={hop} delay={i * 0.1} />
+      <Toy t={toy.t} x={x} z={z} turn={toy.r - FACING[toy.t]} lying={toy.f} lift={mine || !hop ? (toy.held ? 0.6 : 0) : 0} ring={mine && (active || focused)} hop={hop} delay={i * 0.1} />
     </group>
   )
 }

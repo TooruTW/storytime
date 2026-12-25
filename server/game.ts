@@ -1,7 +1,7 @@
 // 遊戲規則。不碰網路，時間由外面傳進來，方便測試。
 import { randomInt } from 'node:crypto'
 import { drawCards, shuffle, type Level } from './deck.ts'
-import { TOYS } from '../constants/toys.ts'
+import { FACING, TOYS } from '../constants/toys.ts'
 import type { Answered, Card, GameState, MoveMessage, Role, Shape, ShapeKind, ToolName, Toy } from '../types.ts'
 
 export interface Player {
@@ -93,7 +93,7 @@ function nextQuestion(room: Room, now: number) {
 
 function startAct(room: Room, now: number) {
   const rest = shuffle(TOYS.keys()).filter((t) => !room.draft.includes(t))
-  room.toys = [...room.draft, ...rest].slice(0, HAND).map((t, i) => ({ t, x: 180 + i * 160, y: 500, r: 0, f: false, held: false }))
+  room.toys = [...room.draft, ...rest].slice(0, HAND).map((t, i) => ({ t, x: 180 + i * 160, y: 500, r: FACING[t], f: false, held: false }))
   room.phase = 'act'
   room.deadline = now + ACT_MS
 }
@@ -152,6 +152,7 @@ const actions: Record<string, (room: Room, m: Incoming, now: number) => void> = 
     const toy = toyAt(room, m.i)
     if (!room.swapping || !isToy(m.toy) || used || !toy) return
     toy.t = m.toy
+    toy.r = FACING[m.toy]
     room.swapping = false
   },
   'act:listener:guess'(room, m, now) {

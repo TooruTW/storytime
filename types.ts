@@ -10,7 +10,7 @@ export interface Card {
   state: 'in' | 'wrong' | 'answer'
 }
 
-// 桌上的玩具。t 是 TOYS 的編號，r 是角度，f 是有沒有躺下
+// 桌上的玩具。t 是 TOYS 的編號，r 是面對的方向（見 FACING），f 是有沒有躺下
 export interface Toy {
   t: number
   x: number

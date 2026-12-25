@@ -14,6 +14,7 @@ interface Props {
   id?: string
   text: string
   note?: string // 第二行小字
+  label?: string // 報讀軟體唸的名稱，按鈕上的字太短時才需要
   x: number
   y: number
   w: number
@@ -28,7 +29,7 @@ interface Props {
 }
 
 // 壓得下去的積木按鈕
-export default function Button({ id, text, note, x, y, w, h = 0.8, color = COLORS.white, textColor = COLORS.ink, size = 0.32, disabled, pressed, onPress, children }: Props) {
+export default function Button({ id, text, note, label, x, y, w, h = 0.8, color = COLORS.white, textColor = COLORS.ink, size = 0.32, disabled, pressed, onPress, children }: Props) {
   const cap = useRef<Group>(null)
   const [hover, setHover] = useState(false)
   const [down, setDown] = useState(false)
@@ -40,7 +41,7 @@ export default function Button({ id, text, note, x, y, w, h = 0.8, color = COLOR
     play('press')
     onPress()
   }
-  const focused = useProxyButton({ id, label: note ? `${text}，${note}` : text, x, y: y + 0.2 * RISE, disabled, pressed, onPress: press })
+  const focused = useProxyButton({ id, label: label ?? (note ? `${text}，${note}` : text), x, y: y + 0.2 * RISE, disabled, pressed, onPress: press })
 
   useEffect(() => {
     document.body.style.cursor = hover && !disabled ? 'pointer' : ''
