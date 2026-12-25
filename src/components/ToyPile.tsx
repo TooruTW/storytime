@@ -81,7 +81,7 @@ function FallingToy({ t, x, order }: { t: number; x: number; order: number }) {
   )
 }
 
-// 滑鼠或手指：一根看不見的棒子，從游標沿著視線插到地板，所以畫面上碰到哪裡就撥到哪裡。
+// 按著的滑鼠或手指：一根看不見的棒子，從游標沿著視線插到地板，所以畫面上碰到哪裡就撥到哪裡。
 // 用有重量的物體去追游標，不直接搬過去，玩具被夾在牆邊時才不會被硬擠出牆外
 function Finger() {
   const body = useRef<RapierRigidBody>(null)
@@ -89,16 +89,10 @@ function Finger() {
   const { gl, pointer, camera, size } = useThree()
   useEffect(() => {
     const el = gl.domElement
-    const on = () => { touching.current = true }
-    const off = () => { touching.current = false } // 滑鼠離開視窗、手指放開
-    el.addEventListener('pointermove', on)
-    el.addEventListener('pointerdown', on)
-    el.addEventListener('pointerleave', off)
-    return () => {
-      el.removeEventListener('pointermove', on)
-      el.removeEventListener('pointerdown', on)
-      el.removeEventListener('pointerleave', off)
-    }
+    const update = (e: PointerEvent) => { touching.current = e.type !== 'pointerleave' && e.buttons > 0 } // 按著才算，放開或離開視窗就停
+    const events = ['pointerdown', 'pointermove', 'pointerup', 'pointerleave'] as const
+    events.forEach((name) => el.addEventListener(name, update))
+    return () => events.forEach((name) => el.removeEventListener(name, update))
   }, [gl])
   useBeforePhysicsStep((world) => {
     const b = body.current
@@ -108,7 +102,7 @@ function Finger() {
     goal.addScaledVector(new Vector3(...CAMERA).normalize(), POLE)
     if (!b.isEnabled()) {
       b.setEnabled(true)
-      b.setTranslation(goal, true) // 剛碰到畫面，直接出現在那裡，不要從舊位置掃過來
+      b.setTranslation(goal, true) // 剛按下去，直接出現在那裡，不要從舊位置掃過來
     }
     b.setLinvel(goal.sub(b.translation()).divideScalar(world.timestep).clampLength(0, MAX_PUSH), true)
   })
