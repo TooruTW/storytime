@@ -12,11 +12,12 @@ function FitCamera() {
   return null
 }
 
-export default function World({ children }: { children: ReactNode }) {
+// overlay：疊在別的畫面上，背景透明、沒有地板
+export default function World({ children, overlay }: { children: ReactNode; overlay?: boolean }) {
   return (
     // 點 3D 畫面時不要搶走房號輸入框的焦點
     <Canvas onMouseDown={(e) => e.preventDefault()} orthographic flat shadows="percentage" dpr={[1, 2]} camera={{ position: CAMERA, near: 1, far: 80 }} fallback="這個瀏覽器不支援 3D 畫面（WebGL）">
-      <color attach="background" args={['#ffffff']} />
+      {!overlay && <color attach="background" args={['#ffffff']} />}
       <ambientLight intensity={1.75} />
       <directionalLight
         position={[-6, 16, 5]}
@@ -32,10 +33,12 @@ export default function World({ children }: { children: ReactNode }) {
         shadow-camera-bottom={-12}
       />
       {/* 地板跟背景一樣白，只看得到影子 */}
-      <mesh rotation-x={-Math.PI / 2} receiveShadow raycast={() => null}>
-        <planeGeometry args={[80, 80]} />
-        <shadowMaterial opacity={0.16} />
-      </mesh>
+      {!overlay && (
+        <mesh rotation-x={-Math.PI / 2} receiveShadow raycast={() => null}>
+          <planeGeometry args={[80, 80]} />
+          <shadowMaterial opacity={0.16} />
+        </mesh>
+      )}
       <FitCamera />
       {children}
     </Canvas>

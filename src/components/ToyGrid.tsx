@@ -11,22 +11,30 @@ import Toy from './Toy.tsx'
 const COLUMNS = 10
 const spot = (t: number) => ({ x: -4.72 + (t % COLUMNS) * 1.05, z: -2.25 + Math.floor(t / COLUMNS) * 2.1 })
 
-function GridToy({ t, chosen, disabled, onPress }: { t: number; chosen: boolean; disabled: boolean; onPress: () => void }) {
+interface GridToyProps {
+  t: number
+  x: number
+  z: number
+  at?: { x: number; y: number } // 在畫面上的位置，沒給就當作放在桌上
+  scale?: number
+  chosen?: boolean
+  disabled?: boolean
+  onPress: () => void
+}
+export function GridToy({ t, x, z, at = screenOnTable(x, z, 0.4), scale = 0.74, chosen, disabled, onPress }: GridToyProps) {
   const [hover, setHover] = useState(false)
-  const { x, z } = spot(t)
   function press() {
     if (disabled) return
     play('pick')
     onPress()
   }
-  const at = screenOnTable(x, z, 0.4)
   const focused = useProxyButton({ id: `toy-${t}`, label: TOYS[t], ...at, disabled, pressed: chosen, onPress: press })
   const active = !disabled && (hover || focused)
   return (
     <group onClick={(e) => { e.stopPropagation(); press() }} onPointerOver={(e) => { e.stopPropagation(); setHover(true) }} onPointerOut={() => setHover(false)}>
-      <Toy t={t} x={x} z={z} scale={disabled ? 0.5 : 0.74} lift={active ? 0.45 : chosen ? 0.32 : 0} ring={chosen} tilt={active ? 38 : 0} look={active ? 45 : 0} delay={t * 0.015} />
+      <Toy t={t} x={x} z={z} scale={disabled ? 0.5 : scale} lift={active ? 0.45 : chosen ? 0.32 : 0} ring={chosen} tilt={active ? 38 : 0} look={active ? 45 : 0} delay={t * 0.015} />
       {/* 不會動的感應範圍：玩具拿起來後離開游標，也不會一直放下又拿起 */}
-      <mesh position={[x, 0.5, z]}>
+      <mesh position={[x, 0.68 * scale, z]} scale={scale / 0.74}>
         <boxGeometry args={[0.95, 1, 0.6]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
@@ -48,7 +56,7 @@ export function PickToys({ state, send }: { state: PlayingState; send: Send }) {
   return (
     <>
       <group position={TABLE}>
-        {TOYS.map((_, t) => <GridToy key={t} t={t} chosen={draft.includes(t)} disabled={full && !draft.includes(t)} onPress={() => toggle(t)} />)}
+        {TOYS.map((_, t) => <GridToy key={t} t={t} {...spot(t)} chosen={draft.includes(t)} disabled={full && !draft.includes(t)} onPress={() => toggle(t)} />)}
       </group>
       <Button id="pickDone" text={full ? '開演！' : `${draft.length} / 5`} label={full ? '開演' : `選 5 個玩具，已選 ${draft.length} 個`} x={-2.4} y={-3.75} w={5} size={0.4} color={COLORS.red} textColor={COLORS.white} disabled={!full} onPress={() => send({ type: 'pick', toys: draft, done: true })} />
     </>
@@ -71,7 +79,7 @@ export function SwapToys({ state, send }: { state: PlayingState; send: Send }) {
       <group position={TABLE}>
         {TOYS.map((_, t) => {
           const mine = onTable.includes(t)
-          return <GridToy key={t} t={t} chosen={out === null ? mine : onTable[out] === t} disabled={out === null && !mine} onPress={() => press(t)} />
+          return <GridToy key={t} t={t} {...spot(t)} chosen={out === null ? mine : onTable[out] === t} disabled={out === null && !mine} onPress={() => press(t)} />
         })}
       </group>
       <Button id="keep" text="不換" x={-2.4} y={-3.75} w={5} size={0.4} onPress={() => send({ type: 'swap', cancel: true })} />

@@ -3,7 +3,7 @@ import { COLORS } from '../../constants/theme.ts'
 import { TOYS } from '../../constants/toys.ts'
 import Button from '../components/Button.tsx'
 import Corner from '../components/Corner.tsx'
-import ShakingBox from '../components/ShakingBox.tsx'
+import ShakingBox, { ToyBox } from '../components/ShakingBox.tsx'
 import { DropIn, LetterBlock } from '../components/Sign.tsx'
 import type { Send } from '../hooks/useGame.ts'
 import { canPlay, isMuted, play } from '../utils/sound.ts'
@@ -24,7 +24,7 @@ function randomToys() {
 }
 
 // 房號用看不見的 <input> 打字（在 App.tsx），這裡只負責把數字畫成積木
-export default function Home({ code, send }: { code: string; send: Send }) {
+export default function Home({ code, send, onGallery }: { code: string; send: Send; onGallery: () => void }) {
   // 瀏覽器規定使用者碰過頁面才能出聲，所以玩具等第一次點擊或按鍵才掉下來。開靜音就不用等
   const [opened] = useState(() => isMuted() || canPlay()) // 一進來就能出聲，不用出現玩具箱
   const [toys] = useState(randomToys)
@@ -46,6 +46,9 @@ export default function Home({ code, send }: { code: string; send: Send }) {
   return (
     <>
       <Corner />
+      <Button id="gallery" text="" label="玩具箱，看所有玩具" x={-7.15} y={3.3} w={1.05} h={0.75} onPress={onGallery}>
+        <group position-z={0.3} scale={0.22}><ToyBox /></group>
+      </Button>
       {TITLE.map((text, i) => (
         <DropIn key={text} position={place(-2.85 + i * 1.9, 1.85)} delay={i * 0.12}>
           <LetterBlock text={text} size={1.6} position={[0, 0, 0]} color={PALETTE[i]} turn={[0.06, -0.04, 0.03, -0.07][i]} />

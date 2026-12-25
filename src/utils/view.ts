@@ -5,7 +5,7 @@ import { Vector3, type Object3D } from 'three'
 import type { Vec3 } from '../../constants/models.ts'
 
 export const VIEW = { width: 16, height: 9 }
-const PITCH = (42 * Math.PI) / 180
+export const PITCH = (42 * Math.PI) / 180
 export const RISE = Math.cos(PITCH) // 往上抬 1 單位，在畫面上會上移多少
 export const DEPTH = Math.sin(PITCH) // 往後推 1 單位，在畫面上會上移多少
 export const CAMERA: Vec3 = [0, 30 * DEPTH, 30 * RISE]

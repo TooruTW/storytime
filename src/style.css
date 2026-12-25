@@ -9,3 +9,9 @@ canvas { touch-action: none; user-select: none; }
 @media (orientation: portrait) and (max-width: 600px) {
   #turn { position: fixed; inset: 0; margin: 0; display: grid; place-items: center; background: #fff; color: #2b2d42; font: 700 22px "Microsoft JhengHei", "PingFang TC", sans-serif; }
 }
+
+/* 放大看玩具時，蓋在整個畫面上並把後面霧化 */
+#viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; outline: 0; overflow: hidden; background: #ffffff80; backdrop-filter: blur(14px); cursor: grab; animation: fog 0.25s; }
+#viewer:active { cursor: grabbing; }
+#viewer::backdrop { background: none; }
+@keyframes fog { from { background: #fff0; backdrop-filter: blur(0); } }
