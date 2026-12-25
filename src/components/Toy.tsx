@@ -7,6 +7,8 @@ import { play } from '../utils/sound.ts'
 import Label from './Label.tsx'
 import ToyModel from './ToyModel.tsx'
 
+const LOOK_SPEED = 1.9 // 左右看的快慢，來回一趟約 3.3 秒
+
 interface Props {
   t: number
   x: number
@@ -15,6 +17,7 @@ interface Props {
   turn?: number // 度
   lying?: boolean
   tilt?: number // 頭頂往後倒幾度，臉會仰起來對著鏡頭
+  look?: number // 慢慢左右轉，給人看兩側，最多轉幾度
   lift?: number // 離桌面多高
   ring?: boolean
   hop?: boolean // 開心地跳
@@ -23,9 +26,11 @@ interface Props {
 }
 
 // 會動的玩具：從天上掉下來、被拿起來、移動時身體會往反方向晃，像布偶一樣
-export default function Toy({ t, x, z, scale = 1, turn = 0, lying, tilt = 0, lift = 0, ring, hop, delay = 0, children }: Props) {
+export default function Toy({ t, x, z, scale = 1, turn = 0, lying, tilt = 0, look = 0, lift = 0, ring, hop, delay = 0, children }: Props) {
   const root = useRef<Group>(null)
   const body = useRef<Group>(null)
+  const model = useRef<Group>(null)
+  const looking = useRef(0) // 已經看了多久，每次拿起來都從正面開始
   const move = useRef({ y: 6, speed: 0, wait: delay, landed: false })
 
   useFrame(({ clock }, frame) => {
@@ -55,6 +60,10 @@ export default function Toy({ t, x, z, scale = 1, turn = 0, lying, tilt = 0, lif
     const sway = (v: number) => MathUtils.clamp(v * 0.07, -0.5, 0.5)
     b.rotation.z = MathUtils.damp(b.rotation.z, sway((g.position.x - oldX) / dt), 12, dt)
     b.rotation.x = MathUtils.damp(b.rotation.x, (lying ? -Math.PI / 2 : -MathUtils.degToRad(tilt)) - sway((g.position.z - oldZ) / dt), 12, dt)
+    // 兩層 sin：轉過正面時快，到左右兩側時慢下來停一下
+    looking.current = look ? looking.current + dt : 0
+    const side = Math.sin((Math.PI / 2) * Math.sin(looking.current * LOOK_SPEED))
+    model.current!.rotation.y = MathUtils.damp(model.current!.rotation.y, MathUtils.degToRad(look) * side, 10, dt)
     // 走最短的方向轉過去，不會從 350 度倒轉回 0 度
     const angle = MathUtils.degToRad(turn) - b.rotation.y
     b.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * (1 - Math.exp(-14 * dt))
@@ -63,7 +72,9 @@ export default function Toy({ t, x, z, scale = 1, turn = 0, lying, tilt = 0, lif
   return (
     <group ref={root} position={[x, 0, z]}>
       <group ref={body} position-y={6} rotation-order="YXZ" scale={scale}>
-        <ToyModel t={t} />
+        <group ref={model}>
+          <ToyModel t={t} />
+        </group>
       </group>
       {ring && (
         <mesh rotation-x={-Math.PI / 2} position-y={0.03} raycast={() => null}>

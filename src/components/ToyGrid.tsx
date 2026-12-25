@@ -24,7 +24,7 @@ function GridToy({ t, chosen, disabled, onPress }: { t: number; chosen: boolean;
   const active = !disabled && (hover || focused)
   return (
     <group onClick={(e) => { e.stopPropagation(); press() }} onPointerOver={(e) => { e.stopPropagation(); setHover(true) }} onPointerOut={() => setHover(false)}>
-      <Toy t={t} x={x} z={z} scale={disabled ? 0.5 : 0.74} lift={active ? 0.45 : chosen ? 0.32 : 0} ring={chosen} tilt={active ? 38 : 0} delay={t * 0.015} />
+      <Toy t={t} x={x} z={z} scale={disabled ? 0.5 : 0.74} lift={active ? 0.45 : chosen ? 0.32 : 0} ring={chosen} tilt={active ? 38 : 0} look={active ? 50 : 0} delay={t * 0.015} />
       {/* 不會動的感應範圍：玩具拿起來後離開游標，也不會一直放下又拿起 */}
       <mesh position={[x, 0.5, z]}>
         <boxGeometry args={[0.95, 1, 0.6]} />
